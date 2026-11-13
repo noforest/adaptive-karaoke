@@ -5,6 +5,7 @@ from pathlib import Path
 from const import *
 
 
+# FIX: rendre le fichier ROBUSTE
 def wav_to_spectro():
     """
     Save a log-mel spectrogram (80, frames) per song, 1 frame = 10 ms.
