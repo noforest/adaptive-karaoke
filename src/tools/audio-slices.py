@@ -2,10 +2,7 @@ import librosa
 import librosa.display
 import matplotlib.pyplot as plt
 import numpy as np
-
-
-SEGMENT_LENGTH = 30 # segment length in seconds
-
+from const import *
 
 
 def make_slices(audio_path):

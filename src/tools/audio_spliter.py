@@ -1,10 +1,7 @@
-from pathlib import Path
 import openunmix
 import torch
 import torchaudio
-
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-UMX_SR = 44100
+from const import *
 
 def load_stereo_44k(path):
     """Charge un fichier audio en stéréo 44,1 kHz : tenseur [1, 2, T]."""

@@ -1,0 +1,29 @@
+from soundfile import SoundFile
+from pathlib import Path
+import subprocess
+# DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DATA_DIR = Path("/data1/nforest001/karaoke-data")
+
+# dali-reader.py
+ANNOT_DIR = DATA_DIR / "annot_tismir"
+F0_DIR = DATA_DIR / "f0_tismir"
+SONGS_DIR = DATA_DIR / "songs"
+LOGS_DIR = DATA_DIR / "logs"
+BASE_URL = "https://www.youtube.com/watch?v="
+FAIL_LOG = LOGS_DIR / "log_fail.txt"
+UNAVAILABLE_LOG = LOGS_DIR / "unavailable.txt"
+RATE_LIMIT_PATTERNS = ("429", "too many requests", "try again later", "not a bot", "rate-limit")
+UNAVAILABLE_PATTERNS = ("unavailable", "private video", "removed", "terminated",
+                        "copyright", "your country", "confirm your age")
+
+# audio-preprocessing
+SPECTRO_DIR = DATA_DIR / "spectro"
+
+
+# audio-slices
+SEGMENT_LENGTH = 30 # segment length in seconds
+
+
+# audio-splitter
+UMX_SR = 44100
+

@@ -7,22 +7,12 @@ f0_tismir/<id>.f0.npz --> mélodie de la voix estimée par un modèle sur l'audi
 """
 import gzip
 import pickle
-from pathlib import Path
 import re
-import sys
+from const import *
 
 import numpy as np
 import yt_dlp
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-ANNOT_DIR = DATA_DIR / "annot_tismir"
-F0_DIR = DATA_DIR / "f0_tismir"
-SONGS_DIR = DATA_DIR / "songs"
-LOGS_DIR = DATA_DIR / "logs"
-BASE_URL = "https://www.youtube.com/watch?v="
-
-FAIL_LOG = LOGS_DIR / "log_fail.txt"
-UNAVAILABLE_LOG = LOGS_DIR / "unavailable.txt"
 
 ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -\/]*[@-~])')
 
@@ -57,9 +47,6 @@ def read_f0(song_id):
 
 
 
-RATE_LIMIT_PATTERNS = ("429", "too many requests", "try again later", "not a bot", "rate-limit")
-UNAVAILABLE_PATTERNS = ("unavailable", "private video", "removed", "terminated",
-                        "copyright", "your country", "confirm your age")
 
 
 def classify_error(msg):
@@ -104,6 +91,7 @@ def download_song(annot, out_dir):
         "js_runtimes": {"node": {}},
         "sleep_interval_requests": 1,  # pause between the several requests yt-dlp makes per video
     }
+    SONGS_DIR.mkdir(parents=True, exist_ok=True)
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:

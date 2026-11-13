@@ -2,10 +2,8 @@ import librosa
 import os
 import numpy as np
 from pathlib import Path
+from const import *
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-SONGS_DIR = DATA_DIR / "songs"
-SPECTRO_DIR = DATA_DIR / "spectro"
 
 def wav_to_spectro():
     """
