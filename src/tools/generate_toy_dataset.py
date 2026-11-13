@@ -19,6 +19,7 @@ for s in subfolders:
 SAMPLE_SIZE = 50
 
 idx = os.listdir(SONGS_DIR)
+idx = [f.split('.')[0] for f in idx]
 
 
 def copy_files_to_local(id):
