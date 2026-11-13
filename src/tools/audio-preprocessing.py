@@ -8,6 +8,8 @@ from const import *
 ## WARNING!
 # Reecript les fichiers npz si on run le fichier encore une fois
 # Si on veux tester les deux architectures on doit enregister le preprocessing encore une fois pour creeer les fichers .npz
+#
+# TODO: DALI parameters Skip
 
 model_params = BRAZIER_2021 if True else PARK_2024
 def wav_to_spectro():
@@ -49,9 +51,15 @@ def wav_to_spectro():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        model_params = BRAZIER_2021
-    elif len(sys.argv) == 5:
+    if len(sys.argv) == 5:
         model_params = {'sr': int(sys.argv[1]), 'fft': int(sys.argv[2]), 'hop': int(sys.argv[3]), 'bin': int(sys.argv[4])}
-        print(f"Using model parameters")
-    wav_to_spectro()
+    elif len(sys.argv) == 2 and sys.argv[1] == "park":
+        model_params = PARK_2024
+    else:
+        print("Using default parameters")
+        model_params = BRAZIER_2021
+
+
+    str_mod_params = "".join([str(k) + ': ' + str(v) + ' ' for k, v in model_params.items()])
+    print(f"Using model parameters:\n {str_mod_params}")
+    # wav_to_spectro()
