@@ -27,3 +27,6 @@ SEGMENT_LENGTH = 30 # segment length in seconds
 # audio-splitter
 UMX_SR = 44100
 
+# parameters of papers:
+PARK_2024 = {"sr": 16000, "fft": 1280, "hop": 640, "bin": 66}
+BRAZIER_2021 = {"sr":16000, "fft": 512, "hop": 10, "bin": 80}
