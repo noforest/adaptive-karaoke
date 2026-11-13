@@ -1,8 +1,14 @@
-from soundfile import SoundFile
-from pathlib import Path
+from asyncio.subprocess import STDOUT
 import subprocess
+from pathlib import Path
+
 # DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DATA_DIR = Path("/data1/nforest001/karaoke-data")
+TOY_DATA_DIR = Path(__file__).resolve().parents[2] / "toydata"
+
+if subprocess.run(["hostname"], stdout=subprocess.DEVNULL) != ("deepeirb\n" or "deepeirb"):
+    TOY_DATA_DIR.mkdir(exist_ok=True, parents=True)
+    DATA_DIR = TOY_DATA_DIR
 
 # dali-reader.py
 ANNOT_DIR = DATA_DIR / "annot_tismir"

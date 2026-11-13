@@ -1,11 +1,15 @@
 import librosa
 import os
+import sys
 import numpy as np
 from pathlib import Path
 from const import *
 
+## WARNING!
+# Reecript les fichiers npz si on run le fichier encore une fois
+# Si on veux tester les deux architectures on doit enregister le preprocessing encore une fois pour creeer les fichers .npz
 
-# FIX: rendre le fichier ROBUSTE
+model_params = BRAZIER_2021 if True else PARK_2024
 def wav_to_spectro():
     """
     Save a log-mel spectrogram (80, frames) per song, 1 frame = 10 ms.
@@ -26,7 +30,7 @@ def wav_to_spectro():
       d'audio pour calculer une colonne. Pourquoi : la voix est quasi stable
       sur 20-40 ms, donc bon compromis précision fréquence / temps.
     - hop_length=160, soit 10 ms : décalage entre deux colonnes, donc 100
-      colonnes/s. 
+      colonnes/s.
     - n_mels=80 : nombre de bandes de fréquence gardées, espacées comme
       l'oreille (fines en grave, larges en aigu). Pourquoi : compresse les 257
       bins FFT en 80 sans perdre l'info utile, standard (Whisper, Tacotron).
@@ -38,11 +42,16 @@ def wav_to_spectro():
             continue
         spectro_path = SPECTRO_DIR / f"{Path(song).stem}.npy"
         if not spectro_path.exists():
-            y, sr = librosa.load(SONGS_DIR / song, sr=16000) #sample_rate=16000 (on peut représenter jusqu'à la moitié de sr donc 8Khz)
-            S = librosa.feature.melspectrogram(y=y, sr=sr, n_fft=512, hop_length=160, n_mels=80)
+            y, sr = librosa.load(SONGS_DIR / song, sr=model_params["sr"]) #sample_rate=16000 (on peut représenter jusqu'à la moitié de sr donc 8Khz)
+            S = librosa.feature.melspectrogram(y=y, sr=model_params["sr"], n_fft=model_params["fft"], hop_length=model_params["hop"], n_mels=model_params["bin"])
             S_db = librosa.power_to_db(S, ref=np.max)
             np.save(spectro_path, S_db.astype(np.float32))
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 1:
+        model_params = BRAZIER_2021
+    elif len(sys.argv) == 5:
+        model_params = {'sr': int(sys.argv[1]), 'fft': int(sys.argv[2]), 'hop': int(sys.argv[3]), 'bin': int(sys.argv[4])}
+        print(f"Using model parameters")
     wav_to_spectro()
