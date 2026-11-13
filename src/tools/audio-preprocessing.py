@@ -44,7 +44,7 @@ def wav_to_spectro():
             continue
         spectro_path = SPECTRO_DIR / f"{Path(song).stem}.npy"
         if not spectro_path.exists():
-            y, sr = librosa.load(SONGS_DIR / song, sr=model_params["sr"]) #sample_rate=16000 (on peut représenter jusqu'à la moitié de sr donc 8Khz)
+            y, _ = librosa.load(SONGS_DIR / song, sr=model_params["sr"]) #sample_rate=16000 (on peut représenter jusqu'à la moitié de sr donc 8Khz)
             S = librosa.feature.melspectrogram(y=y, sr=model_params["sr"], n_fft=model_params["fft"], hop_length=model_params["hop"], n_mels=model_params["bin"])
             S_db = librosa.power_to_db(S, ref=np.max)
             np.save(spectro_path, S_db.astype(np.float32))
