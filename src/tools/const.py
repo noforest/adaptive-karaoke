@@ -6,7 +6,7 @@ from pathlib import Path
 DATA_DIR = Path("/data1/nforest001/karaoke-data")
 TOY_DATA_DIR = Path(__file__).resolve().parents[2] / "toydata"
 
-if subprocess.run(["hostname"], stdout=subprocess.DEVNULL) != ("deepeirb\n" or "deepeirb"):
+if subprocess.check_output("hostname", shell=True).decode().strip() !=  "deepeirb":
     TOY_DATA_DIR.mkdir(exist_ok=True, parents=True)
     DATA_DIR = TOY_DATA_DIR
 
