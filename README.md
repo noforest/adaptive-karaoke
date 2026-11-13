@@ -18,9 +18,9 @@
 pip install -U "yt-dlp[default]"
 
 ## TODO
-- [ ] rendre les fichiers et params robustes
-- [ ] mettre les parametres selon les papier (sample rate, hop distance, num mels)
+- [x] rendre les fichiers et params robustes
+- [x] mettre les parametres selon les papier (sample rate, hop distance, num mels)
 - [ ] construire architecture selon les papiers avec des parametres robustes.
-- [ ] toy dataset
+- [x] toy dataset
 - [ ] splits (train / valid / test)
 - [ ] ajouter des données de test éventuellement
