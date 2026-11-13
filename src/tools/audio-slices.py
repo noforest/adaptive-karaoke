@@ -5,11 +5,11 @@ import numpy as np
 from const import *
 
 
-def make_slices(audio_path):
+def make_slices(audio_path, model_params):
 
     # Load audio
-    y, sr = librosa.load(audio_path, sr=None)
-    samples_per_segment = SEGMENT_LENGTH * sr
+    y, _ = librosa.load(audio_path, sr=model_params['sr'])
+    samples_per_segment = SEGMENT_LENGTH * model_params['sr']
 
     spectrograms = []
 
@@ -22,7 +22,7 @@ def make_slices(audio_path):
 
         # Compute the STFT
         # n_fft is the window size; hop_length is the slide distance
-        stft = librosa.stft(segment, n_fft=2048, hop_length=512)
+        stft = librosa.stft(segment, n_fft=model_params['fft'], hop_length=model_params['hop'])
 
         # Convert complex values to magnitude (absolute value)
         # Use librosa.amplitude_to_db to convert to decibels for better visualization/analysis

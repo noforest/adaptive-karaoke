@@ -2,6 +2,7 @@ import random
 from const import *
 import dali_reader as dr
 import shutil
+import os
 
 #
 # if subprocess.check_output("hostname", shell=True).decode().strip() == "deepeirb":
@@ -17,7 +18,7 @@ for s in subfolders:
 
 SAMPLE_SIZE = 50
 
-idx = dr.list_ids()
+idx = os.listdir(SONGS_DIR)
 
 
 def copy_files_to_local(id):
@@ -30,8 +31,8 @@ def copy_files_to_local(id):
 
 for cnt in range(SAMPLE_SIZE):
     id = random.choice(idx)
-    try:
-        copy_files_to_local(id)
-    except:
-        cnt = cnt - 1
-        print("id not downloaded")
+    # try:
+    copy_files_to_local(id)
+    # except:
+    #     cnt = cnt - 1
+    #     print("id not downloaded")
