@@ -17,3 +17,9 @@
 
 pip install -U "yt-dlp[default]"
 
+## TODO
+- toy dataset
+- rendre les fichiers et params robustes
+- splits (train / valid / test)
+- ajouter des données de test éventuellement
+
