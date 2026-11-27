@@ -62,4 +62,4 @@ if __name__ == "__main__":
 
     str_mod_params = "".join([str(k) + ': ' + str(v) + ' ' for k, v in model_params.items()])
     print(f"Using model parameters:\n {str_mod_params}")
-    # wav_to_spectro()
+    wav_to_spectro()
