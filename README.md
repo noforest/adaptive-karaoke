@@ -20,10 +20,13 @@ pip install -U "yt-dlp[default]"
 ## TODO
 - [x] rendre les fichiers et params robustes
 - [x] mettre les parametres selon les papier (sample rate, hop distance, num mels)
-- [ ] preparation des paroles (ignorer mots chevochant)
-- [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
-- [ ] convertiser mots -> phonems
-- [ ] construire architecture selon les papiers avec des parametres robustes.
 - [x] toy dataset
+- [ ] clean up le code
+- [ ] obtenir les texts des chansion avec timesteps 
+- [ ] convertir le mot en phonem ou traduire les phonem en bon alphabet 
+- [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
+- [ ] preparation des paroles en clip de 30s (ignorere les mots chevauchant)
 - [ ] splits (train / valid / test)
-- [ ] ajouter des données de test éventuellement
+- [ ] construire model architecture selon les papiers avec des parametres robustes.
+- [ ] premier test shapes etc pour les models et architectures
+- [ ] ajouter des données de test éventuellement (en telechant les sous-titre youtube ou api spotift ou un mec ou clause)
