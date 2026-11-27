@@ -6,6 +6,7 @@ import torch.nn as nn
 import torchaudio
 from torch.utils.data import Dataset, DataLoader
 
+from ..tools.const import BRAZIER_2021
 
 # ---- Data ----
 
@@ -27,9 +28,9 @@ class AudioLyricsDataset(Dataset):
 
         self.mel = torchaudio.transforms.MelSpectrogram(
             sample_rate=sample_rate,
-            n_fft=2048,
-            hop_length=512,
-            n_mels=128,
+            n_fft=BRAZIER_2021['fft'],
+            hop_length=BRAZIER_2021['hop'],
+            n_mels=BRAZIER_2021['bin'],
         )
         self.to_db = torchaudio.transforms.AmplitudeToDB()
 
@@ -109,7 +110,7 @@ class ResidualBlock(nn.Module):
 
 
 class AudioEncoder(nn.Module):
-    def __init__(self, out_dim=128):
+    def __init__(self, out_dim=72):
         super().__init__()
         self.net = nn.Sequential(
             nn.Conv2d(1, 32, kernel_size=3, padding=1, bias=False),

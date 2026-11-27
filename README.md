@@ -20,6 +20,9 @@ pip install -U "yt-dlp[default]"
 ## TODO
 - [x] rendre les fichiers et params robustes
 - [x] mettre les parametres selon les papier (sample rate, hop distance, num mels)
+- [ ] preparation des paroles (ignorer mots chevochant)
+- [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
+- [ ] convertiser mots -> phonems
 - [ ] construire architecture selon les papiers avec des parametres robustes.
 - [x] toy dataset
 - [ ] splits (train / valid / test)

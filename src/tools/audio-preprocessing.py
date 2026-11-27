@@ -11,7 +11,6 @@ from const import *
 #
 # TODO: DALI parameters Skip
 
-model_params = BRAZIER_2021 if True else PARK_2024
 def wav_to_spectro():
     """
     Save a log-mel spectrogram (80, frames) per song, 1 frame = 10 ms.

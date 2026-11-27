@@ -91,7 +91,7 @@ class AcousticCRNN(nn.Module):
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 n_mels = 80
-n_phones = 40  # Include whatever phone inventory your labels use.
+n_phones = 72  # Include whatever phone inventory your labels use.
 model = AcousticCRNN(n_mels, n_phones).to(device)
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
 
