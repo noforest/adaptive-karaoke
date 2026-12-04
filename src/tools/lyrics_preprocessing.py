@@ -62,8 +62,8 @@ def read_text_from_timestamp(song_id, start_time, length=30):
     return words
 
 
-def save_words(words: list[Word], id: str) -> None:
-    filename = id + '.json'
+def save_words(words: list[Word], id: str, w:bool) -> None:
+    filename = id + '.json' if not w else id + '_w.json'
     filename = ANNOTATIONS / filename
     data = [dataclasses.asdict(word) for word in words]
     Path(filename).write_text(
@@ -78,7 +78,7 @@ def load_words(id: str) -> list[Word]:
     return [Word(**item) for item in data]
 
 
-def phenomize_song(id, words=False):
+def phenomize_song(id, w=False):
     """If words set to true, we apply word wise phonemisation.
     This is useful, the word length of the phonemes list (separated by spaces) is not the same lenght as the list of words
     """
@@ -97,7 +97,7 @@ def phenomize_song(id, words=False):
     phonemes = " ".join(phonemes).split(" ")
     word_data = annot["annotations"]["annot"]["words"]
 
-    if words:
+    if w:
         phonemes = [phonemize(w['text'], language=LANG_TRANSLATION[lang], backend="espeak", strip=True) for w in word_data]
     if len(phonemes) != len(word_data):
         log_file = LOGS_DIR / f'phonemize_{datetime.datetime.now().strftime("%Y-%m-%d-%H%M")}.txt'
@@ -119,5 +119,5 @@ def phenomize_song(id, words=False):
         except TypeError as exc:
             print("Failed at index:", i, "value:", repr(word), "error:", exc)
             raise
-    save_words(words, id)
+    save_words(words, id, w)
     return 1
