@@ -1,0 +1,14 @@
+from lyrics_preprocessing import read_text_from_timestamp
+from dali_reader import list_ids
+
+lst = list_ids()
+langs = set()
+
+for id in lst:
+    langs.add(read_text_from_timestamp(id))
+
+print(langs)
+
+# arr = read_text_from_timestamp('0a0a723686924d228daef2a2f692d437', 0)
+#
+# print(arr)

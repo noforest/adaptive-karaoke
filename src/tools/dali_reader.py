@@ -39,10 +39,6 @@ def read_annotation(song_id):
         return vars(_Unpickler(f).load())
 
 
-# TODO
-# Watch out not to crop the word
-def read_text_from_timestamp(song_id, start_time):
-    return 0
 
 def read_f0(song_id):
     """Dict with 'f0' [72, frames], 'corr_vector', 'time_r' and 'freqs'."""
