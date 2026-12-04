@@ -1,12 +1,12 @@
 import tqdm
+from collections import defaultdict
 from lyrics_preprocessing import read_text_from_timestamp
 from dali_reader import list_ids
 
 lst = list_ids()
-langs = set()
-
+langs = defaultdict(int)
 for id in tqdm.tqdm(lst):
-    langs.add(read_text_from_timestamp(id))
+    langs[(read_text_from_timestamp(id))] += 1
 
 print(langs)
 
