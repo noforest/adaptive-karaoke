@@ -4,6 +4,7 @@ from phonemizer.separator import Separator
 
 import dataclasses
 from pathlib import Path
+import datetime
 
 from dali_reader import read_annotation
 from const import ANNOTATIONS, LOGS_DIR
@@ -94,7 +95,7 @@ def phenomize_song(id):
     phonemes = " ".join(phonemes).split(" ")
     word_data = annot["annotations"]["annot"]["words"]
     if len(phonemes) != len(word_data):
-        log_file = LOGS_DIR / 'phonemize.txt'
+        log_file = LOGS_DIR / f'phonemize_{datetime.datetime.now().strftime("%Y-%m-%d-%H%M")}.txt'
         open(log_file, 'a').writelines(id + '\n')
         return -1
     words = []
