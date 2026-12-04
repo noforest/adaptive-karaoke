@@ -1,6 +1,7 @@
 import librosa
 import os
 import sys
+import tqdm
 import numpy as np
 from pathlib import Path
 from const import *
@@ -38,7 +39,7 @@ def wav_to_spectro():
     """
     SPECTRO_DIR.mkdir(exist_ok=True)
     songs_path = os.listdir(SONGS_DIR)
-    for song in songs_path:
+    for song in tqdm.tqdm(songs_path):
         if not song.endswith(".wav"):
             continue
         spectro_path = SPECTRO_DIR / f"{Path(song).stem}.npy"
