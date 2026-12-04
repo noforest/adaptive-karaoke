@@ -9,4 +9,4 @@ logs =  [filename for filename in os.listdir(LOGS_DIR) if "phonemize" in filenam
 ids = open(LOGS_DIR / logs, 'r').readlines()
 ids = [s.strip() for s in ids]
 for id in tqdm.tqdm(ids):
-    phenomize_song(id, words=True)
+    phenomize_song(id, w=True)
