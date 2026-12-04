@@ -6,11 +6,12 @@ import dataclasses
 from pathlib import Path
 
 from dali_reader import read_annotation
-from const import ANNOTATIONS
+from const import ANNOTATIONS, LOGS_DIR
 
 ANNOTATIONS.mkdir(exist_ok=True)
+LOGS_DIR.mkdir(exist_ok=True)
 
-LANG_TRANSLATION = {'dutch': 'nl', 'spanish': 'es', 'italian': 'it', 'french': 'fr', 'english': 'en-gb', 'german': 'de', 'swedish': 'sv', 'polish': 'pl',
+LANG_TRANSLATION = {'dutch': 'nl', 'spanish': 'es', 'italian': 'it', 'french': 'fr-fr', 'english': 'en-gb', 'german': 'de', 'swedish': 'sv', 'polish': 'pl',
     # 'turkish': 'tr', 'norwegian': 'nb', 'hungarian': 'hu', 'czech': 'cs', 'welsh': 'cy', 'estonian': 'et', 'swahili': 'sw', 'finnish': 'fi', 'portuguese': 'pt', 'croatian' : 'hr', 'latin': 'la', 'hawaiian': 'hav'
 }
 
@@ -81,8 +82,8 @@ def phenomize_song(id):
     annot = read_annotation(id)
     lang = annot["info"]["metadata"]["language"]
     if lang not in LANG_TRANSLATION:
-        print('Lang not supported for phonemizer')
-        return -1
+        # print('Lang not supported for phonemizer')
+        return -2
     song_lines = annot['annotations']['annot']['lines']
 
     phonemes = []
@@ -92,7 +93,10 @@ def phenomize_song(id):
 
     phonemes = " ".join(phonemes).split(" ")
     word_data = annot["annotations"]["annot"]["words"]
-    assert len(phonemes) == len(word_data)
+    if len(phonemes) != len(word_data):
+        log_file = LOGS_DIR / 'phonemize.txt'
+        open(log_file, 'a').writelines(id + '\n')
+        return -1
     words = []
     for idx, item in enumerate(word_data, start=0):
         word = Word(
