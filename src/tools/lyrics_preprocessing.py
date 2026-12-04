@@ -78,8 +78,10 @@ def load_words(id: str) -> list[Word]:
     return [Word(**item) for item in data]
 
 
-def phenomize_song(id):
-
+def phenomize_song(id, words=False):
+    """If words set to true, we apply word wise phonemisation.
+    This is useful, the word length of the phonemes list (separated by spaces) is not the same lenght as the list of words
+    """
     annot = read_annotation(id)
     lang = annot["info"]["metadata"]["language"]
     if lang not in LANG_TRANSLATION:
@@ -94,6 +96,9 @@ def phenomize_song(id):
 
     phonemes = " ".join(phonemes).split(" ")
     word_data = annot["annotations"]["annot"]["words"]
+
+    if words:
+        phonemes = [phonemize(w['text'], language=LANG_TRANSLATION[lang], backend="espeak", strip=True) for w in word_data]
     if len(phonemes) != len(word_data):
         log_file = LOGS_DIR / f'phonemize_{datetime.datetime.now().strftime("%Y-%m-%d-%H%M")}.txt'
         open(log_file, 'a').writelines(id + '\n')
