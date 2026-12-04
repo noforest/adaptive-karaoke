@@ -26,8 +26,9 @@ UNAVAILABLE_PATTERNS = ("unavailable", "private video", "removed", "terminated",
 SPECTRO_DIR = DATA_DIR / "spectro"
 
 
-# audio-slices
-SEGMENT_LENGTH = 30 # segment length in seconds
+# audio_slices
+SEGMENT_LENGTH = 30  # durée d'un clip en secondes
+SEGMENT_STEP = 10    # pas entre deux clips en secondes (overlap = 30 - 10)
 
 
 # audio-splitter
@@ -35,4 +36,4 @@ UMX_SR = 44100
 
 # parameters of papers:
 PARK_2024 = {"sr": 16000, "fft": 1280, "hop": 640, "bin": 66}
-BRAZIER_2021 = {"sr":16000, "fft": 320, "hop": 10, "bin": 80}
+BRAZIER_2021 = {"sr":16000, "fft": 320, "hop": 160, "bin": 80}
