@@ -10,3 +10,4 @@ torchcodec
 openunmix
 
 yt-dlp[default]
+codecarbon
