@@ -1,3 +1,4 @@
+from codecarbon import EmissionsTracker
 import openunmix
 import torch
 import torchaudio
@@ -77,4 +78,6 @@ def separer_audio(in_dir=DATA_DIR / "songs", out_dir=DATA_DIR / "vocals", ext=".
 
 if __name__ == "__main__":
     # Lance la séparation avec les paramètres par défaut
-    separer_audio()
+
+    with EmissionsTracker(project_name=Path(__file__).stem) as tracker:
+        separer_audio()

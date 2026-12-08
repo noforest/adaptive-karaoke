@@ -12,6 +12,7 @@ from const import *
 
 import numpy as np
 import yt_dlp
+from codecarbon import EmissionsTracker
 
 
 ansi_escape = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -\/]*[@-~])')
@@ -113,46 +114,48 @@ def download_song(annot, out_dir):
 
 
 if __name__ == "__main__":
-    # song_id = list_ids()[0]
-    # annot = read_annotation(song_id)
-    # print(f"annot.keys() = {annot.keys()}\n")
-    # print(f"annot['info'].keys() = {annot['info'].keys()}\n")
-    # print(f"annot['annotations'].keys() = {annot['annotations'].keys()}\n")
-    # print(f"annot['errors'] = {annot['errors']}\n")
-    #
-    # print("========= Exemple =========")
-    # print(annot["info"]["audio"], "-", annot["info"]["title"])
-    # print(annot["info"]["artist"], "-", annot["info"]["title"])
-    # print(annot["annotations"]["annot"]["words"][0])
-    #
-    # f0 = read_f0(song_id)
-    # print(f"f0.keys() = {f0.keys()}")
-    # print(f0["f0"].shape)
 
-    # songs_id = list_ids()
-    # for song_id in songs_id:
-    #     annot = read_annotation(song_id)
-    #     download_song(annot, SONGS_DIR)
+    # with EmissionsTracker(project_name=Path(__file__).stem) as tracker:
+        # song_id = list_ids()[0]
+        # annot = read_annotation(song_id)
+        # print(f"annot.keys() = {annot.keys()}\n")
+        # print(f"annot['info'].keys() = {annot['info'].keys()}\n")
+        # print(f"annot['annotations'].keys() = {annot['annotations'].keys()}\n")
+        # print(f"annot['errors'] = {annot['errors']}\n")
+        #
+        # print("========= Exemple =========")
+        # print(annot["info"]["audio"], "-", annot["info"]["title"])
+        # print(annot["info"]["artist"], "-", annot["info"]["title"])
+        # print(annot["annotations"]["annot"]["words"][0])
+        #
+        # f0 = read_f0(song_id)
+        # print(f"f0.keys() = {f0.keys()}")
+        # print(f0["f0"].shape)
+
+        # songs_id = list_ids()
+        # for song_id in songs_id:
+        #     annot = read_annotation(song_id)
+        #     download_song(annot, SONGS_DIR)
 
 
 
 
-    """
-    annot
-    ├── "info"                 → infos sur le morceau
-    │   ├── "artist"           → "Francesco Renga"
-    │   ├── "title"            → "Alba"
-    │   ├── "audio"            → {"url": id YouTube, "path": ..., "working": ...}
-    │   ├── "metadata"         → {"album", "release_date", "genres", "language", ...}
-    │   └── "scores", "id", ...
-    ├── "annotations"
-    │   ├── "type"             → "horizontal"
-    │   ├── "annot_param"      → {"fr": ..., "offset": ...}
-    │   └── "annot"            → LES PAROLES
-    │       ├── "notes"        → liste de segments
-    │       ├── "words"        → liste de segments
-    │       ├── "lines"        → liste de segments
-    │       ├── "paragraphs"   → liste de segments
-    │       └── "phonemes"     → liste de segments
-    └── "errors"               → None
-    """
+        """
+        annot
+        ├── "info"                 → infos sur le morceau
+        │   ├── "artist"           → "Francesco Renga"
+        │   ├── "title"            → "Alba"
+        │   ├── "audio"            → {"url": id YouTube, "path": ..., "working": ...}
+        │   ├── "metadata"         → {"album", "release_date", "genres", "language", ...}
+        │   └── "scores", "id", ...
+        ├── "annotations"
+        │   ├── "type"             → "horizontal"
+        │   ├── "annot_param"      → {"fr": ..., "offset": ...}
+        │   └── "annot"            → LES PAROLES
+        │       ├── "notes"        → liste de segments
+        │       ├── "words"        → liste de segments
+        │       ├── "lines"        → liste de segments
+        │       ├── "paragraphs"   → liste de segments
+        │       └── "phonemes"     → liste de segments
+        └── "errors"               → None
+        """

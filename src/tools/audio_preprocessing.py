@@ -5,6 +5,7 @@ import tqdm
 import numpy as np
 from pathlib import Path
 from const import *
+from codecarbon import EmissionsTracker
 
 ## WARNING!
 # Reecript les fichiers npz si on run le fichier encore une fois
@@ -53,15 +54,17 @@ def wav_to_spectro():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 5:
-        model_params = {'sr': int(sys.argv[1]), 'fft': int(sys.argv[2]), 'hop': int(sys.argv[3]), 'bin': int(sys.argv[4])}
-    elif len(sys.argv) == 2 and sys.argv[1] == "park":
-        model_params = PARK_2024
-    else:
-        print("Using default parameters")
-        model_params = BRAZIER_2021
+
+    with EmissionsTracker(project_name=Path(__file__).stem) as tracker:
+        if len(sys.argv) == 5:
+            model_params = {'sr': int(sys.argv[1]), 'fft': int(sys.argv[2]), 'hop': int(sys.argv[3]), 'bin': int(sys.argv[4])}
+        elif len(sys.argv) == 2 and sys.argv[1] == "park":
+            model_params = PARK_2024
+        else:
+            print("Using default parameters")
+            model_params = BRAZIER_2021
 
 
-    str_mod_params = "".join([str(k) + ': ' + str(v) + ' ' for k, v in model_params.items()])
-    print(f"Using model parameters:\n {str_mod_params}")
-    wav_to_spectro()
+        str_mod_params = "".join([str(k) + ': ' + str(v) + ' ' for k, v in model_params.items()])
+        print(f"Using model parameters:\n {str_mod_params}")
+        wav_to_spectro()
