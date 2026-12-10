@@ -1,5 +1,5 @@
+import argparse
 import librosa
-import sys
 import tqdm
 import numpy as np
 from pathlib import Path
@@ -58,16 +58,18 @@ def wav_to_spectro(model_params):
 
 
 if __name__ == "__main__":
-    # python audio_preprocessing.py                 -> BRAZIER_2021
-    # python audio_preprocessing.py park            -> PARK_2024
-    # python audio_preprocessing.py sr fft hop bin  -> paramètres à la main
+    ap = argparse.ArgumentParser(description="Log-mel spectrogrammes de songs/ -> spectro/<params>/")
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--preset", choices=["brazier", "park"], default="brazier",
+                       help="paramètres d'un papier (défaut : brazier)")
+    group.add_argument("--params", nargs=4, type=int, metavar=("SR", "FFT", "HOP", "BIN"),
+                       help="paramètres à la main, ex. --params 16000 512 160 80")
+    args = ap.parse_args()
 
-    if len(sys.argv) == 5:
-        model_params = {'sr': int(sys.argv[1]), 'fft': int(sys.argv[2]), 'hop': int(sys.argv[3]), 'bin': int(sys.argv[4])}
-    elif len(sys.argv) == 2 and sys.argv[1] == "park":
-        model_params = PARK_2024
+    if args.params:
+        model_params = dict(zip(["sr", "fft", "hop", "bin"], args.params))
     else:
-        model_params = BRAZIER_2021
+        model_params = {"brazier": BRAZIER_2021, "park": PARK_2024}[args.preset]
     print(f"Paramètres : {model_params}")
 
     with EmissionsTracker(project_name=Path(__file__).stem) as tracker:
