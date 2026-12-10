@@ -80,14 +80,16 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [x] inventaire de jhuang448 dans `src/const.py` (`PHONES`, `PHONE2ID`) : 69 phonèmes +
      espace (69) + inconnu (70) + blank (71) = 72 classes, requis pour la distillation
    - [x] un seul fichier par chanson : `phones/<id>.json` (fini `annot/<id>.json` et `_w.json`)
-   - [ ] lancer sur le toy dataset (sas) : `python src/preprocessing/phonemize_songs.py`, puis
+   - [x] lancer sur le toy dataset (sas) : `python src/preprocessing/phonemize_songs.py`, puis
      regarder le tableau final (% de lignes en repli, % d'inconnus, top inconnus par langue)
-   - [ ] choisir les langues gardées pour l'entraînement d'après leur % d'inconnus (ex. `ɑ`
-     court du néerlandais hors inventaire), le filtrage se fera à l'étape 4
-   - [ ] si un phonème inconnu est fréquent (ex. `əl`, `œ` vus en test), décider d'une
-     correspondance (`əl` -> `ə l` ?) ou le laisser en inconnu comme jhuang448
-   - [ ] lancer sur tout DALI (deepeirb), vérifier qu'espeak-ng est installé (`espeak-ng --version`)
-   - [ ] supprimer l'ancien dossier `annot/` (plus lu)
+   - [x] pas de correspondance vers l'inventaire : les phonèmes hors inventaire restent
+     la classe inconnu (70), comme chez jhuang448
+   - [x] lancer sur tout DALI (deepeirb), vérifier qu'espeak-ng est installé (`espeak-ng --version`)
+   - [x] supprimer l'ancien dossier `annot/` (plus lu)
+   - [x] bilan sur tout DALI (6168 chansons) : en, de, es, fr, it entre 0,7 et 2 % d'inconnus,
+     sv 3,6 %, mais nl 14,7 % et pl 11,1 % (+ 28,7 % de lignes en repli pour pl).
+     Décision : **nl et pl écartés de l'entraînement** (137 chansons, ~2 % des données),
+     leurs json restent sur le disque, le filtrage se fait à l'étape 4
 3. **Clips de 30 s** (`src/preprocessing/audio_slices.py` contient la logique, mais à la volée)
    - [ ] script qui écrit pour chaque clip : spectro `[80, 3000]` (float16), suite d'ids
      de phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots), `n_valid`, `t0`
@@ -96,7 +98,8 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [ ] clips sans paroles : les jeter pour le 1er entraînement (une cible CTC vide est
      possible, à rediscuter avec le prof)
 4. **Filtrage + splits**
-   - [ ] garder seulement les chansons ayant : wav + spectro + json + langue supportée
+   - [ ] garder seulement les chansons ayant : wav + spectro + json, en langue en, de, es,
+     fr, it ou sv (nl et pl écartés, voir étape 2)
    - [ ] filtrer les annotations mal alignées avec `annot["info"]["scores"]["NCC"]` (seuil à fixer)
    - [ ] récupérer le découpage train/valid de jhuang448 (test = Jamendo / MUSDB, pas DALI)
    - [ ] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s)

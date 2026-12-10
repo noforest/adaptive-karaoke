@@ -1,3 +1,9 @@
+"""
+Phonémise toutes les chansons : python src/preprocessing/phonemize_songs.py
+- pour chaque wav de songs/ : phonemize_song(id) -> phones/<id>.json
+- langue non supportée : sautée. Erreur : notée dans logs/phonemize_failed.txt
+- à la fin : tableau par langue (% de lignes refaites mot par mot, % de phonèmes inconnus)
+"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/, pour lancer avec python src/.../script.py
@@ -8,7 +14,6 @@ import tqdm
 from codecarbon import EmissionsTracker
 
 from const import SONGS_DIR, PHONES_DIR, LOGS_DIR, PHONE2ID
-from dali.dali_reader import list_ids
 from preprocessing.lyrics_preprocessing import phonemize_song
 
 

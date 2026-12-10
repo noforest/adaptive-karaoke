@@ -1,13 +1,23 @@
 """
 Paroles DALI -> phonèmes, mot par mot avec les timestamps de DALI.
+Utilisé par phonemize_songs.py, qui appelle phonemize_song(id) pour chaque chanson.
 
-On phonémise chaque LIGNE d'un coup (consigne du prof : espeak voit la phrase entière
-et garde les liaisons, "les amis" -> l;e;z|a;m;i). espeak place un "|" entre les mots,
-ce qui permet de rendre à chaque mot DALI ses phonèmes, et donc son timestamp.
+Pipeline de phonemize_song(id) :
+- lire l'annotation DALI : la langue, les lignes, les mots avec leurs temps
+- group_by_line : ranger chaque mot dans sa ligne
+- clean : minuscules, sans ponctuation, les mots vides sont retirés
+- espeak phonémise chaque LIGNE entière, toutes les lignes en un seul appel.
+- split_phrase : découpe sur "|" pour rendre à chaque mot DALI ses phonèmes, donc son
+  timestamp. 
 
-Si espeak ne découpe pas la ligne en autant de mots que DALI (ex. "1984" devient
-"mille neuf cent quatre-vingt-quatre"), on ne sait plus quel bloc va à quel mot :
-cette ligne-là est alors refaite mot par mot (sans liaison), les autres non.
+  Si espeak ne rend pas autant de mots que DALI ("1984" devient
+  "mille neuf cent..."), on ne sait plus quel bloc va à quel mot : cette ligne seule
+  est refaite mot par mot (phonemize_word_by_word, sans liaison)
+
+- résultat : {"lang", "words": [{start, end, text, phones}], "n_lines", "n_fallback"}
+
+Les phonèmes restent en texte ici. Leur conversion en ids (PHONE2ID de const.py) se fait
+à l'étape des clips.
 """
 import re
 
