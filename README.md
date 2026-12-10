@@ -14,11 +14,12 @@
 - [https://github.com/charlesbrazier/opera_tracker/blob/master/fast_dtw.pyx](https://github.com/charlesbrazier/opera_tracker/blob/master/fast_dtw.pyx)
 
 ### Données
-`src/tools/const.py` prend le premier dossier qui existe : `$KARAOKE_DATA`,
-`/data1/nforest001/karaoke-data` (deepeirb), sinon `<repo>/data` (sas). Rien n'est créé
-automatiquement : un pc sans données reste sans données.
-Toy dataset : `generate_toy_dataset.py` sur deepeirb (écrit `<repo>/toydata/`), puis copier
-ce dossier dans `<repo>/data/` sur sas.
+- vraies données : `/data1/nforest001/karaoke-project/data` sur deepeirb, sinon `<repo>/data` (sas)
+- toy dataset : toujours `<repo>/toydata`, avec `KARAOKE_TOY=1 python src/tools/...`
+- rien n'est créé automatiquement
+
+Toy dataset : `generate_toy_dataset.py` sur deepeirb, puis rsync de `<repo>/toydata/` vers
+`<repo>/toydata/` sur sas.
 
 ### Dépendances
 

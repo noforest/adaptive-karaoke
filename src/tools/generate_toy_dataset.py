@@ -5,8 +5,7 @@ import shutil
 import os
 from codecarbon import EmissionsTracker
 
-# à lancer sur deepeirb, puis copier ce dossier dans <repo>/data sur sas
-TOY_DATA_DIR = REPO_DIR / "toydata"
+# à lancer sur deepeirb (data/ -> toydata/), puis rsync de toydata/ vers <repo>/toydata sur sas
 subfolders = ['annot_tismir', 'songs', 'spectro']
 
 SAMPLE_SIZE = 50
