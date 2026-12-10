@@ -50,12 +50,15 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
 `audio_splitter.py` n'est pas utilisé.
 
 1. **Spectrogrammes** (`audio_preprocessing.py`)
-   - [ ] lancer sur toutes les chansons de `songs/` (le mix)
-   - [ ] un dossier par jeu de paramètres (`spectro/brazier/`, `spectro/park/`) : les noms
-     de fichiers ne contiennent pas les params, donc changer de params ne recalcule rien
-   - [ ] corriger la docstring (`n_fft=512` écrit, mais `BRAZIER_2021` met 320)
-   - [ ] normalisation : `ref=np.max` par chanson -> calculer moyenne/écart-type
-     sur le train et les sauver (`stats.npz`) pour standardiser
+   - [x] un dossier par jeu de paramètres (`spectro/brazier/`, `spectro/park/`, sinon
+     `spectro/sr16000_fft320_hop160_mel80/` pour des params à la main), changer
+     de params écrit ailleurs au lieu de réutiliser d'anciens fichiers
+   - [x] corriger la docstring (`n_fft=320`, pas 512)
+   - [ ] lancer sur toutes les chansons de `songs/` (le mix) sur deepeirb :
+     `python src/tools/audio_preprocessing.py` (reprend où il s'est arrêté si on le relance)
+   - [ ] toy dataset sur sas : `KARAOKE_TOY=1 python src/tools/audio_preprocessing.py`
+   - [ ] anciens `spectro/*.npy` (plus lus) : calculés avec BRAZIER sur le mix, donc les
+     déplacer dans `spectro/brazier/` au lieu de tout recalculer
 2. **Alphabet de phonèmes -> ids**
    - [ ] phonèmes aujourd'hui collés (`Separator(phone="")`) : "θɹuː" n'est pas découpable
      sans ambiguïté (aɪ, uː...). Re-phonémiser avec `phone=" "`
@@ -76,6 +79,8 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [ ] filtrer les annotations mal alignées avec `annot["info"]["scores"]["NCC"]` (seuil à fixer)
    - [ ] récupérer le découpage train/valid de jhuang448 (test = Jamendo / MUSDB, pas DALI)
    - [ ] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s)
+   - [ ] normalisation : moyenne/écart-type des spectros sur le train seulement, sauvés
+     dans `stats.npz` pour standardiser (en plus du `ref=np.max` par chanson)
    - [ ] écrire un manifest (`train.csv`, `valid.csv` : chemin clip, nb phonèmes, langue)
 5. **Avant de lancer**
    - [ ] `crnn.py` : passer de `CrossEntropyLoss` à `CTCLoss(blank=71, zero_infinity=True)`,

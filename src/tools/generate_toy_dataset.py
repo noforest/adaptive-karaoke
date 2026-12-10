@@ -6,13 +6,13 @@ import os
 from codecarbon import EmissionsTracker
 
 # à lancer sur deepeirb (data/ -> toydata/), puis rsync de toydata/ vers <repo>/toydata sur sas
-subfolders = ['annot_tismir', 'songs', 'spectro']
+subfolders = ['annot_tismir', 'songs']  # spectros : relancer audio_preprocessing.py avec KARAOKE_TOY=1
 
 SAMPLE_SIZE = 50
 
 
 def copy_files_to_local(id):
-    ext = [".gz", ".wav", ".npy"]
+    ext = [".gz", ".wav"]
     path_str =  [str(DATA_DIR / s) + '/' + id + e for (s, e) in zip(subfolders, ext)]
     dest_path_str = [str(TOY_DATA_DIR / s) + "/" + id +  e for (s, e) in zip(subfolders, ext)]
     for src, dst in zip(path_str, dest_path_str):
