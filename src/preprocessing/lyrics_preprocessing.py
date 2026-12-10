@@ -49,11 +49,10 @@ def clean(text):
 
 
 def group_by_line(words, lines):
-    """Mots de chaque ligne : ceux dont la fin tombe dans la ligne."""
-    groups = []
-    for line in lines:
-        start, end = line["time"]
-        groups.append([word for word in words if start < word["time"][1] <= end])
+    """Mots de chaque ligne. Dans DALI, l'index d'un mot est le numéro de sa ligne"""
+    groups = [[] for _ in lines]
+    for word in words:
+        groups[word["index"]].append(word)
     return groups
 
 
