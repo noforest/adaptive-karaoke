@@ -13,12 +13,23 @@
 - [https://github.com/jhuang448/LyricsAlignment-Multilingual/](https://github.com/jhuang448/LyricsAlignment-Multilingual/)
 - [https://github.com/charlesbrazier/opera_tracker/blob/master/fast_dtw.pyx](https://github.com/charlesbrazier/opera_tracker/blob/master/fast_dtw.pyx)
 
+### Code
+Les scripts se lancent depuis la racine du repo : `python src/<dossier>/<script>.py`.
+```
+src/
+├── const.py           chemins des données + paramètres des papiers
+├── dali/              récupérer DALI : lecture des annotations, téléchargement, toy dataset
+├── preprocessing/     offline, dans l'ordre : spectros, phonèmes, clips
+└── models/            crnn.py (causal), cp_resnet.py
+```
+
 ### Données
-- vraies données : `/data1/nforest001/karaoke-project/data` sur deepeirb, sinon `<repo>/data` (sas)
-- toy dataset : toujours `<repo>/toydata`, avec `KARAOKE_TOY=1 python src/tools/...`
+- deepeirb : vraies données dans `/data1/nforest001/karaoke-project/data`
+  (`KARAOKE_TOY=1 python src/...` pour utiliser le toy dataset à la place)
+- ailleurs (sas) : toujours le toy dataset `<repo>/toydata`
 - rien n'est créé automatiquement
 
-Toy dataset : `generate_toy_dataset.py` sur deepeirb, puis rsync de `<repo>/toydata/` vers
+Toy dataset : `src/dali/generate_toy_dataset.py` sur deepeirb, puis rsync de `<repo>/toydata/` vers
 `<repo>/toydata/` sur sas.
 
 ### Dépendances
@@ -29,7 +40,7 @@ pip install -U "yt-dlp[default]"
 - [x] rendre les fichiers et params robustes
 - [x] mettre les parametres selon les papier (sample rate, hop distance, num mels)
 - [x] toy dataset
-- [x] téléchargement audio DALI (`dali_worker.py`)
+- [x] téléchargement audio DALI (`src/dali/dali_worker.py`)
 - [ ] clean up le code
 - [ ] LYRICS:
   - [x] obtenir les texts des chansion avec timesteps (`annot/<id>.json` ou `<id>_w.json`)
@@ -39,7 +50,7 @@ pip install -U "yt-dlp[default]"
 - [ ] MODEL
   - [ ] preparation des paroles en clip de 30s (ignorere les mots chevauchant) -> étape 3
   - [ ] splits (train / valid / test) -> étape 4
-  - [ ] construire model architecture selon les papiers avec des parametres robustes. (brouillon causal dans `crnn.py`)
+  - [ ] construire model architecture selon les papiers avec des parametres robustes. (brouillon causal dans `src/models/crnn.py`)
   - [ ] premier test shapes etc pour les models et architectures
   - [ ] ajouter des données de test éventuellement (en telechant les sous-titre youtube ou api spotify ou un mec ou claude)
 
@@ -47,18 +58,16 @@ pip install -U "yt-dlp[default]"
 Consigne du prof : rien à la volée dans le DataLoader. Tout est calculé et écrit
 sur disque une fois. Le DataLoader ne fait que `np.load` + `torch.from_numpy`.
 Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
-`audio_splitter.py` n'est pas utilisé.
+`audio_splitter.py` a été supprimé.
 
-1. **Spectrogrammes** (`audio_preprocessing.py`)
+1. **Spectrogrammes** (`src/preprocessing/audio_preprocessing.py`)
    - [x] un dossier par jeu de paramètres (`spectro/brazier/`, `spectro/park/`, sinon
      `spectro/sr16000_fft320_hop160_mel80/` pour des params à la main), changer
      de params écrit ailleurs au lieu de réutiliser d'anciens fichiers
    - [x] corriger la docstring (`n_fft=320`, pas 512)
    - [ ] lancer sur toutes les chansons de `songs/` (le mix) sur deepeirb :
-     `python src/tools/audio_preprocessing.py` (reprend où il s'est arrêté si on le relance)
-   - [ ] toy dataset sur sas : `KARAOKE_TOY=1 python src/tools/audio_preprocessing.py`
-   - [ ] anciens `spectro/*.npy` (plus lus) : calculés avec BRAZIER sur le mix, donc les
-     déplacer dans `spectro/brazier/` au lieu de tout recalculer
+     `python src/preprocessing/audio_preprocessing.py` (reprend où il s'est arrêté si on le relance)
+   - [x] toy dataset sur sas : `KARAOKE_TOY=1 python src/preprocessing/audio_preprocessing.py`
 2. **Alphabet de phonèmes -> ids**
    - [ ] phonèmes aujourd'hui collés (`Separator(phone="")`) : "θɹuː" n'est pas découpable
      sans ambiguïté (aɪ, uː...). Re-phonémiser avec `phone=" "`
@@ -67,7 +76,7 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      blank = 72 classes), sinon la distillation (KL) sera impossible (mêmes classes requises)
    - [ ] sauver le mapping `phone2id.json`, phonème hors inventaire -> inconnu (70)
    - [ ] choisir `<id>.json` sinon `<id>_w.json` quand les deux existent
-3. **Clips de 30 s** (`audio_slices.py` contient la logique, mais à la volée)
+3. **Clips de 30 s** (`src/preprocessing/audio_slices.py` contient la logique, mais à la volée)
    - [ ] script qui écrit pour chaque clip : spectro `[80, 3000]` (float16), suite d'ids
      de phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots), `n_valid`, `t0`
    - [ ] estimer le disque avant : ~11 Mo / chanson de 4 min (pas de 10 s, float16)
@@ -85,8 +94,6 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
 5. **Avant de lancer**
    - [ ] `crnn.py` : passer de `CrossEntropyLoss` à `CTCLoss(blank=71, zero_infinity=True)`,
      sortir le code d'exemple du module
-   - [ ] `cp_resnet.py` : modèle de classification copié d'un template, sans rapport avec
-     la tâche -> supprimer
    - [ ] Dataset minimal sur le manifest + test des shapes sur le toy dataset
    - [ ] overfit sur ~10 clips (la loss doit tendre vers 0) avant de lancer sur tout DALI
 

@@ -6,7 +6,7 @@ import dataclasses
 from pathlib import Path
 import datetime
 
-from dali_reader import read_annotation
+from dali.dali_reader import read_annotation
 from const import ANNOTATIONS, LOGS_DIR
 
 ANNOTATIONS.mkdir(exist_ok=True)

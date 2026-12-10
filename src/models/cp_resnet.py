@@ -6,7 +6,7 @@ import torch.nn as nn
 import torchaudio
 from torch.utils.data import Dataset, DataLoader
 
-from ..tools.const import BRAZIER_2021
+from const import BRAZIER_2021
 
 # ---- Data ----
 

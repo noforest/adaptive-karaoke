@@ -1,16 +1,17 @@
 import os
 from pathlib import Path
 
-# Vraies données : /data1/nforest001/karaoke-project/data sur deepeirb, sinon <repo>/data (sas).
-# Toy dataset : toujours <repo>/toydata, choisi avec  KARAOKE_TOY=1 python ...
+# deepeirb : vraies données dans /data1/nforest001/karaoke-project/data
+#            (KARAOKE_TOY=1 python ...  pour utiliser le toy dataset à la place)
+# ailleurs (sas) : toujours le toy dataset <repo>/toydata
 # Rien n'est créé automatiquement.
-REPO_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = Path(__file__).resolve().parents[1]
 TOY_DATA_DIR = REPO_DIR / "toydata"
 _DEEPEIRB_DATA = Path("/data1/nforest001/karaoke-project/data")
-if os.environ.get("KARAOKE_TOY"):
-    DATA_DIR = TOY_DATA_DIR
+if _DEEPEIRB_DATA.is_dir() and not os.environ.get("KARAOKE_TOY"):
+    DATA_DIR = _DEEPEIRB_DATA
 else:
-    DATA_DIR = _DEEPEIRB_DATA if _DEEPEIRB_DATA.is_dir() else REPO_DIR / "data"
+    DATA_DIR = TOY_DATA_DIR
 
 # dali-reader.py
 ANNOT_DIR = DATA_DIR / "annot_tismir"

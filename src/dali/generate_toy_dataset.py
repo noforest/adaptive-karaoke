@@ -1,6 +1,8 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/, pour lancer avec python src/.../script.py
 import random
 from const import *
-import dali_reader as dr
 import shutil
 import os
 from codecarbon import EmissionsTracker

@@ -1,9 +1,9 @@
-from operator import contains
-
-import tqdm
-from lyrics_preprocessing import phenomize_song
-import os
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/, pour lancer avec python src/.../script.py
+import tqdm
+from preprocessing.lyrics_preprocessing import phenomize_song
+import os
 from const import SONGS_DIR, LOGS_DIR
 from codecarbon import EmissionsTracker
 
