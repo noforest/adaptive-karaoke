@@ -6,7 +6,7 @@ Dans les grandes lignes
 
 ## From scratch
 
-1. **Préparer les données** : télécharger DALI v2 (annotations et audio), séparer la voix de chaque chanson, récupérer le découpage train/validation de jhuang448.
+1. **Préparer les données** : télécharger DALI v2 (annotations et audio), sans séparer la voix (on garde le mix), récupérer le découpage train/validation de jhuang448.
 2. **Audio → spectrogramme** : réutiliser leur `data.py`, qui convertit chaque extrait en spectrogramme mel.
 3. **Écrire le modèle acoustique** : un modèle **causal** (LSTM unidirectionnel, convolutions qui ne regardent que le passé), avec 72 classes en sortie.
 4. **Entraîner** : copie de leur `train.py` avec votre modèle à la place du leur. La « réponse attendue » est la suite de phonèmes annotée dans DALI, avec la perte CTC.

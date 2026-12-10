@@ -5,12 +5,8 @@ import shutil
 import os
 from codecarbon import EmissionsTracker
 
-#
-# if subprocess.check_output("hostname", shell=True).decode().strip() == "deepeirb":
-#     print("must be run on local")
-#     sys.exit(1)
-
-TOY_DATA_DIR = Path("/home/lhenkel/karaoke/toydata")
+# à lancer sur deepeirb, puis copier ce dossier dans <repo>/data sur sas
+TOY_DATA_DIR = REPO_DIR / "toydata"
 subfolders = ['annot_tismir', 'songs', 'spectro']
 
 SAMPLE_SIZE = 50

@@ -1,14 +1,13 @@
-from asyncio.subprocess import STDOUT
-import subprocess
+import os
 from pathlib import Path
 
-# DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-DATA_DIR = Path("/data1/nforest001/karaoke-data")
-TOY_DATA_DIR = Path(__file__).resolve().parents[2] / "toydata"
-
-if subprocess.check_output("hostname", shell=True).decode().strip() !=  "deepeirb":
-    TOY_DATA_DIR.mkdir(exist_ok=True, parents=True)
-    DATA_DIR = TOY_DATA_DIR
+# Dossier des données, premier qui existe :
+#   1. $KARAOKE_DATA                     (forcer un chemin à la main)
+#   2. /data1/nforest001/karaoke-data    (deepeirb)
+#   3. <repo>/data                       (sas, défaut, même s'il n'existe pas : rien n'est créé)
+REPO_DIR = Path(__file__).resolve().parents[2]
+_CANDIDATES = [os.environ.get("KARAOKE_DATA"), "/data1/nforest001/karaoke-data"]
+DATA_DIR = next((Path(c) for c in _CANDIDATES if c and Path(c).is_dir()), REPO_DIR / "data")
 
 # dali-reader.py
 ANNOT_DIR = DATA_DIR / "annot_tismir"
