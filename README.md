@@ -43,7 +43,7 @@ pip install -U "yt-dlp[default]"
 - [x] téléchargement audio DALI (`src/dali/dali_worker.py`)
 - [ ] clean up le code
 - [ ] LYRICS:
-  - [x] obtenir les texts des chansion avec timesteps (`annot/<id>.json` ou `<id>_w.json`)
+  - [x] obtenir les texts des chansion avec timesteps (`phones/<id>.json`)
   - [x] convertir le mot en phonem (espeak, 8 langues de `LANG_TRANSLATION`)
   - [ ] traduire les phonem en bon alphabet -> voir "Preprocessing offline", étape 2
 - [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
@@ -65,17 +65,29 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      `spectro/sr16000_fft320_hop160_mel80/` pour des params à la main), changer
      de params écrit ailleurs au lieu de réutiliser d'anciens fichiers
    - [x] corriger la docstring (`n_fft=320`, pas 512)
-   - [ ] lancer sur toutes les chansons de `songs/` (le mix) sur deepeirb :
+   - [x] lancer sur toutes les chansons de `songs/` (le mix) sur deepeirb :
      `python src/preprocessing/audio_preprocessing.py` (reprend où il s'est arrêté si on le relance)
    - [x] toy dataset sur sas : `KARAOKE_TOY=1 python src/preprocessing/audio_preprocessing.py`
-2. **Alphabet de phonèmes -> ids**
-   - [ ] phonèmes aujourd'hui collés (`Separator(phone="")`) : "θɹuː" n'est pas découpable
-     sans ambiguïté (aɪ, uː...). Re-phonémiser avec `phone=" "`
-   - [ ] nettoyer la sortie espeak : accents `ˈ ˌ`, marqueurs de langue `(en)`, longueur...
-   - [ ] fixer l'inventaire : reprendre celui de jhuang448 (69 phonèmes + `␣` + inconnu +
-     blank = 72 classes), sinon la distillation (KL) sera impossible (mêmes classes requises)
-   - [ ] sauver le mapping `phone2id.json`, phonème hors inventaire -> inconnu (70)
-   - [ ] choisir `<id>.json` sinon `<id>_w.json` quand les deux existent
+2. **Phonèmes** (`src/preprocessing/lyrics_preprocessing.py`, lancé par `phonemize_songs.py`)
+   - [x] phonémiser par **ligne** et pas par mot (consigne du prof : garder les liaisons,
+     "les amis" -> `l e z | a m i`), en gardant le timestamp de chaque mot grâce au
+     séparateur de mots `|`. Si espeak ne rend pas le même nombre de mots ("1984"), seule
+     cette ligne est refaite mot par mot
+   - [x] phonèmes séparés (`;`), plus de "θɹuː" collé
+   - [x] anglais en `en-us` (pas `en-gb`, l'inventaire de jhuang448 est américain), minuscules,
+     sans ponctuation, marqueurs de langue `(en)` retirés
+   - [x] 8 langues phonémisées : en, fr, de, it, es (celles de jhuang448) + nl, sv, pl
+   - [x] inventaire de jhuang448 dans `src/const.py` (`PHONES`, `PHONE2ID`) : 69 phonèmes +
+     espace (69) + inconnu (70) + blank (71) = 72 classes, requis pour la distillation
+   - [x] un seul fichier par chanson : `phones/<id>.json` (fini `annot/<id>.json` et `_w.json`)
+   - [ ] lancer sur le toy dataset (sas) : `python src/preprocessing/phonemize_songs.py`, puis
+     regarder le tableau final (% de lignes en repli, % d'inconnus, top inconnus par langue)
+   - [ ] choisir les langues gardées pour l'entraînement d'après leur % d'inconnus (ex. `ɑ`
+     court du néerlandais hors inventaire), le filtrage se fera à l'étape 4
+   - [ ] si un phonème inconnu est fréquent (ex. `əl`, `œ` vus en test), décider d'une
+     correspondance (`əl` -> `ə l` ?) ou le laisser en inconnu comme jhuang448
+   - [ ] lancer sur tout DALI (deepeirb), vérifier qu'espeak-ng est installé (`espeak-ng --version`)
+   - [ ] supprimer l'ancien dossier `annot/` (plus lu)
 3. **Clips de 30 s** (`src/preprocessing/audio_slices.py` contient la logique, mais à la volée)
    - [ ] script qui écrit pour chaque clip : spectro `[80, 3000]` (float16), suite d'ids
      de phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots), `n_valid`, `t0`

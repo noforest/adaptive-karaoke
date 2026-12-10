@@ -3,10 +3,9 @@ import os
 import socket
 from pathlib import Path
 
-# deepeirb : vraies données dans /data1/nforest001/karaoke-project/data
+# deepeirb: vraies données dans /data1/nforest001/karaoke-project/data
 #            (KARAOKE_TOY=1 python ...  pour utiliser le toy dataset à la place)
-# ailleurs (sas) : toujours le toy dataset <repo>/toydata
-# Rien n'est créé automatiquement.
+# ailleurs (sas): toujours le toy dataset <repo>/toydata
 REPO_DIR = Path(__file__).resolve().parents[1]
 TOY_DATA_DIR = REPO_DIR / "toydata"
 _DEEPEIRB_DATA = Path("/data1/nforest001/karaoke-project/data")
@@ -15,9 +14,7 @@ if _DEEPEIRB_DATA.is_dir() and not os.environ.get("KARAOKE_TOY"):
 else:
     DATA_DIR = TOY_DATA_DIR
 
-# codecarbon : un fichier par utilisateur et par machine, ex. emissions/emissions_nforest001_deepeirb.csv.
-# Chacun n'écrit que dans le sien, donc les CSV sont versionnés sans conflit de merge.
-# Chemin absolu : marche quel que soit le dossier d'où on lance le script.
+# codecarbon: un fichier par utilisateur et par machine, ex. emissions/emissions_nforest001_deepeirb.csv.
 os.environ.setdefault("CODECARBON_OUTPUT_DIR", str(REPO_DIR / "emissions"))
 os.environ.setdefault("CODECARBON_OUTPUT_FILE", f"emissions_{getpass.getuser()}_{socket.gethostname()}.csv")
 
@@ -26,7 +23,6 @@ ANNOT_DIR = DATA_DIR / "annot_tismir"
 F0_DIR = DATA_DIR / "f0_tismir"
 SONGS_DIR = DATA_DIR / "songs"
 LOGS_DIR = DATA_DIR / "logs"
-ANNOTATIONS = DATA_DIR / "annot"
 BASE_URL = "https://www.youtube.com/watch?v="
 FAIL_LOG = LOGS_DIR / "log_fail.txt"
 UNAVAILABLE_LOG = LOGS_DIR / "unavailable.txt"
@@ -36,6 +32,25 @@ UNAVAILABLE_PATTERNS = ("unavailable", "private video", "removed", "terminated",
 
 # audio-preprocessing
 SPECTRO_DIR = DATA_DIR / "spectro"
+
+# lyrics_preprocessing : un <id>.json par chanson (mots + timestamps + phonèmes)
+PHONES_DIR = DATA_DIR / "phones"
+
+# Inventaire de jhuang448 (LyricsAlignment-Multilingual, data.py, phone_dict), à garder
+# identique pour pouvoir distiller leur modèle : 69 phonèmes + espace (69), inconnu (70),
+# blank CTC (71) = 72 classes. Les voyelles nasales ont un tilde combinant (U+0303).
+
+PHONES = ['a', 'aɪ', 'aʊ', 'b', 'd', 'dʒ', 'e', 'ee', 'eɪ', 'eː', 'f', 'h', 'i', 'iː', 'j', 
+          'k', 'l', 'm', 'n', 'o', 'oʊ', 'oː', 'p', 'r', 's', 'ss', 't', 'ts', 'tʃ', 'tː', 
+          'u', 'uː', 'v', 'w', 'x', 'y', 'z', 'æ', 'ç', 'ð', 'ŋ', 'ɐ', 'ɑː', 'ɑːɹ', 'ɑ̃', 
+          'ɔ', 'ɔː', 'ɔ̃', 'ə', 'ɚ', 'ɛ', 'ɛ̃', 'ɜ', 'ɜː', 'ɡ', 'ɣ', 'ɪ', 'ɲ', 'ɹ', 'ɾ', 'ʁ', 
+          'ʃ', 'ʊ', 'ʊɹ', 'ʌ', 'ʒ', 'ʝ', 'β', 'θ', ' '] # 70 + unk = 71 in total 72, epsilon id is 71
+
+
+PHONE2ID = {p: i for i, p in enumerate(PHONES)}
+SPACE_ID, UNK_ID, BLANK_ID = 69, 70, 71
+N_CLASSES = 72
+assert len(PHONES) == 70 and PHONE2ID[' '] == SPACE_ID
 
 
 # audio_slices

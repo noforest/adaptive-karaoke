@@ -1,123 +1,130 @@
-import json
-from phonemizer import phonemize
+"""
+Paroles DALI -> phonèmes, mot par mot avec les timestamps de DALI.
+
+On phonémise chaque LIGNE d'un coup (consigne du prof : espeak voit la phrase entière
+et garde les liaisons, "les amis" -> l;e;z|a;m;i). espeak place un "|" entre les mots,
+ce qui permet de rendre à chaque mot DALI ses phonèmes, et donc son timestamp.
+
+Si espeak ne découpe pas la ligne en autant de mots que DALI (ex. "1984" devient
+"mille neuf cent quatre-vingt-quatre"), on ne sait plus quel bloc va à quel mot :
+cette ligne-là est alors refaite mot par mot (sans liaison), les autres non.
+"""
+import re
+
+from phonemizer.backend import EspeakBackend
 from phonemizer.separator import Separator
 
-import dataclasses
-from pathlib import Path
-import datetime
-
 from dali.dali_reader import read_annotation
-from const import ANNOTATIONS, LOGS_DIR
 
-ANNOTATIONS.mkdir(exist_ok=True)
-LOGS_DIR.mkdir(exist_ok=True)
-
-LANG_TRANSLATION = {'dutch': 'nl', 'spanish': 'es', 'italian': 'it', 'french': 'fr-fr', 'english': 'en-gb', 'german': 'de', 'swedish': 'sv', 'polish': 'pl',
-    # 'turkish': 'tr', 'norwegian': 'nb', 'hungarian': 'hu', 'czech': 'cs', 'welsh': 'cy', 'estonian': 'et', 'swahili': 'sw', 'finnish': 'fi', 'portuguese': 'pt', 'croatian' : 'hr', 'latin': 'la', 'hawaiian': 'hav'
+# Anglais en en-us (pas en-gb) car l'inventaire de jhuang448 est américain (ɚ, oʊ, ɑːɹ).
+LANG_TRANSLATION = {'french':'fr-fr', 'dutch': 'nl', 'spanish': 'es',
+                    'italian': 'it',  'english': 'en-us', 'german': 'de',
+                    'swedish': 'sv', 'polish': 'pl',
+                    # 'turkish': 'tr', 'norwegian': 'nb', 'hungarian': 'hu',
+                    # 'czech': 'cs', 'welsh': 'cy', 'estonian': 'et',
+                    # 'swahili': 'sw', 'finnish': 'fi', 'portuguese': 'pt',
+                    # 'croatian' : 'hr', 'latin': 'la', 'hawaiian': 'haw'
 }
 
 
-separator = Separator(phone="", syllable=None, word=" | ")
+# Dans la sortie d'espeak : ";" entre deux phonèmes, "|" entre deux mots
+SEPARATOR = Separator(phone=";", word="|", syllable="")
 
-@dataclasses.dataclass
-class Word:
-    start: float
-    end: float
-    text: str
-    lang: str
-    phonem: str | None=None
-
-def read_text_from_timestamp(song_id, start_time, length=30):
-    annot = read_annotation(song_id=song_id)
-    lang = annot["info"]["metadata"]["language"]
-    if lang not in LANG_TRANSLATION:
-        print('Lang not supported for phonemizer')
-        return
-
-    word_data = annot["annotations"]["annot"]["words"]
-
-    crop_start = start_time
-    crop_end = start_time + length
-
-    selected = [
-        item for item in word_data
-        if item["time"][0] >= crop_start
-        and item["time"][1] <= crop_end
-    ]
-    words = []
-    for item in selected:
-        word = Word(
-            item["time"][0],
-            item["time"][1],
-            item["text"],
-            LANG_TRANSLATION[lang],
-            phonemize(
-                item['text'],
-                language=LANG_TRANSLATION[lang],
-                backend="espeak",
-                strip=True,
-            )
-        )
-        words.append(word)
-    return words
+_backends = {}
 
 
-def save_words(words: list[Word], id: str, w:bool) -> None:
-    filename = id + '.json' if not w else id + '_w.json'
-    filename = ANNOTATIONS / filename
-    data = [dataclasses.asdict(word) for word in words]
-    Path(filename).write_text(
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-def load_words(id: str) -> list[Word]:
-    filename = id + '.json'
-    filename = Path(ANNOTATIONS / filename)
-    data = json.loads(Path(filename).read_text(encoding="utf-8"))
-    return [Word(**item) for item in data]
+def _backend(lang):
+    """Un backend espeak par langue, créé une seule fois (le créer coûte cher)."""
+    if lang not in _backends:
+        _backends[lang] = EspeakBackend(lang, language_switch="remove-flags")
+    return _backends[lang]
 
 
-def phenomize_song(id, w=False):
-    """If words set to true, we apply word wise phonemisation.
-    This is useful, the word length of the phonemes list (separated by spaces) is not the same lenght as the list of words
+def clean(text):
+    """Minuscules, sans la ponctuation retirée par jhuang448 ni nos séparateurs ";" et "|",
+    espaces multiples réduits à un seul. Ex. " Là, (oui)! " -> "là oui"."""
+    text = text.lower()
+    text = re.sub(r'[;:,.!"?()\-|]', "", text)
+    return " ".join(text.split())
+
+
+def group_by_line(words, lines):
+    """Mots de chaque ligne : ceux dont la fin tombe dans la ligne."""
+    groups = []
+    for line in lines:
+        start, end = line["time"]
+        groups.append([word for word in words if start < word["time"][1] <= end])
+    return groups
+
+
+def split_phrase(output, n_words):
+    """'l;e;z|a;m;i' -> [['l', 'e', 'z'], ['a', 'm', 'i']], ou None si espeak n'a pas rendu n_words mots."""
+    words = [[p for p in word.split(";") if p.strip()] for word in output.split("|")]
+    return words if len(words) == n_words else None
+
+
+def phonemize_word_by_word(backend, line):
     """
-    annot = read_annotation(id)
-    lang = annot["info"]["metadata"]["language"]
-    if lang not in LANG_TRANSLATION:
-        # print('Lang not supported for phonemizer')
-        return -2
-    song_lines = annot['annotations']['annot']['lines']
+    Repli pour une ligne : un appel espeak par mot, donc toujours un résultat par mot.
+    Si espeak coupe un mot en plusieurs ("1984"), tous les phonèmes restent à ce mot.
+    """
+    outputs = backend.phonemize([word["clean"] for word in line], separator=SEPARATOR, strip=True)
+    return [[p for p in output.replace("|", ";").split(";") if p.strip()] for output in outputs]
 
-    phonemes = []
-    for l in song_lines:
-        phonem = phonemize(l['text'].replace(" ", " | "), language=LANG_TRANSLATION[lang], backend="espeak",  strip=True)
-        phonemes.append(phonem)
 
-    phonemes = " ".join(phonemes).split(" ")
-    word_data = annot["annotations"]["annot"]["words"]
+def phonemize_song(song_id):
+    """
+    Renvoie {"lang", "words": [{start, end, text, phones}], "n_lines", "n_fallback"},
+    ou None si la langue n'est pas dans LANG_TRANSLATION.
+    
+    ici, 
+    - `lines` est une liste de lignes et chaque ligne est une liste de mots
+    - `outputs` contient la réponse d'espeak: une les phonèmes des mots par ligne
 
-    if w:
-        phonemes = [phonemize(w['text'], language=LANG_TRANSLATION[lang], backend="espeak", strip=True) for w in word_data]
-    if len(phonemes) != len(word_data):
-        log_file = LOGS_DIR / f'phonemize_{datetime.datetime.now().strftime("%Y-%m-%d-%H%M")}.txt'
-        open(log_file, 'a').writelines(id + '\n')
-        return -1
+    Exemples:
+        lines = [
+          [ {"start": 0.0, "end": 0.3, "text": "Les",  "clean": "les"},
+            {"start": 0.3, "end": 0.8, "text": "amis", "clean": "amis"} ],
+          [ {"start": 2.0, "end": 2.3, "text": "C'est", "clean": "c'est"},
+            {"start": 2.3, "end": 2.5, "text": "en",    "clean": "en"},
+            {"start": 2.5, "end": 3.5, "text": "1984",  "clean": "1984"} ],
+        ]
+
+        outputs = [ "l;e;z|a;m;i",
+                    "s;ɛ|ɑ̃|m;i;l|n;œ;f|s;ɑ̃|k;a;t;ʁ;ə|v;ɛ̃|k;a;t;ʁ" ]
+    """
+    annot = read_annotation(song_id)
+    lang = LANG_TRANSLATION.get(annot["info"]["metadata"]["language"])
+    if lang is None:
+        return None
+    lyrics = annot["annotations"]["annot"]
+    backend = _backend(lang)
+
+    lines = []
+    for line_words in group_by_line(lyrics["words"], lyrics["lines"]):
+        line = []
+        for word in line_words:
+            cleaned = clean(word["text"])
+            if cleaned != "":
+                line.append({"start": word["time"][0], "end": word["time"][1],
+                             "text": word["text"], "clean": cleaned})
+        if line:
+            lines.append(line)
+
+    phrases = [" ".join(word["clean"] for word in line) for line in lines]
+    outputs = backend.phonemize(phrases, separator=SEPARATOR, strip=True)
+
     words = []
-    for idx, item in enumerate(word_data, start=0):
-        word = Word(
-            item["time"][0],
-            item["time"][1],
-            item["text"],
-            LANG_TRANSLATION[lang],
-            phonemes[idx]
-        )
-        words.append(word)
-    for i, word in enumerate(words):
-        try:
-            dataclasses.asdict(word)
-        except TypeError as exc:
-            print("Failed at index:", i, "value:", repr(word), "error:", exc)
-            raise
-    save_words(words, id, w)
-    return 1
+    n_fallback = 0
+    for line, output in zip(lines, outputs):
+        phones_per_word = split_phrase(output, len(line))
+        if phones_per_word is None:
+            n_fallback += 1
+            phones_per_word = phonemize_word_by_word(backend, line)
+
+        for word, phones in zip(line, phones_per_word):
+            if phones:
+                words.append({"start": word["start"], "end": word["end"],
+                              "text": word["text"], "phones": phones})
+
+    return {"lang": lang, "words": words, "n_lines": len(lines), "n_fallback": n_fallback}
