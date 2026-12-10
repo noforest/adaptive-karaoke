@@ -1,5 +1,6 @@
 .venv
 data/
+data_do_not_use/
 **/__pycache__
 __pycache__/
 log*
