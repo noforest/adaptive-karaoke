@@ -1,4 +1,6 @@
+import getpass
 import os
+import socket
 from pathlib import Path
 
 # deepeirb : vraies données dans /data1/nforest001/karaoke-project/data
@@ -12,6 +14,12 @@ if _DEEPEIRB_DATA.is_dir() and not os.environ.get("KARAOKE_TOY"):
     DATA_DIR = _DEEPEIRB_DATA
 else:
     DATA_DIR = TOY_DATA_DIR
+
+# codecarbon : un fichier par utilisateur et par machine, ex. emissions/emissions_nforest001_deepeirb.csv.
+# Chacun n'écrit que dans le sien, donc les CSV sont versionnés sans conflit de merge.
+# Chemin absolu : marche quel que soit le dossier d'où on lance le script.
+os.environ.setdefault("CODECARBON_OUTPUT_DIR", str(REPO_DIR / "emissions"))
+os.environ.setdefault("CODECARBON_OUTPUT_FILE", f"emissions_{getpass.getuser()}_{socket.gethostname()}.csv")
 
 # dali-reader.py
 ANNOT_DIR = DATA_DIR / "annot_tismir"

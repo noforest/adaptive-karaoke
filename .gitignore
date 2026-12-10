@@ -8,3 +8,8 @@ log*
 toydata/
 
 **/worker*.log
+nohup.out
+
+# ancien nom codecarbon commun à tous (source de conflits), remplacé par
+# emissions_<user>_<machine>.csv qui lui est versionné (voir src/const.py)
+emissions/emissions.csv
