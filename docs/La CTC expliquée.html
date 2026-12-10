@@ -69,7 +69,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:44px}
 code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 .q{background:var(--bg);border-left:4px solid var(--red);border-radius:8px;padding:14px 16px;margin-top:16px}
 .q p{margin:6px 0 0;max-width:80ch}
-.q ol{margin:8px 0 0;padding-left:22px}
+.q ol,.q ul{margin:8px 0 0;padding-left:22px}
 .q li{margin:6px 0;max-width:80ch}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
 @media(max-width:760px){.keys,.two{grid-template-columns:minmax(0,1fr)}}
@@ -107,8 +107,19 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;ov
    <div class="q">
     <h3>Comment le modèle apprend où sont les phonèmes, alors qu'on ne le lui dit jamais</h3>
     <p><b>Ce qu'on lui donne :</b> « dans ce clip, on chante l e z ␣ a m i, dans cet ordre ». Jamais à quel moment.</p>
-    <p><b>Ce que mesure la perte :</b> on tire un chemin au hasard dans la grille (à chaque frame, une case choisie selon sa probabilité). Quelle est la chance qu'il se relise en « l e z ␣ a m i » ? Grande chance, petite perte. Si le modèle mise sur des phonèmes absents du clip, ou dans le mauvais ordre, la chance est faible et la perte grande. Après chaque clip, ses poids sont corrigés pour faire baisser la perte.</p>
-    <p><b>Pourquoi il finit au bon endroit :</b> c'est le même réseau pour des milliers de clips. Une règle fausse comme « le son m veut dire a » peut marcher par hasard dans un clip, mais elle échoue dans les autres. Seule la vraie règle « le son a veut dire a » fait baisser la perte dans tous les clips, donc c'est elle qui reste.</p>
+    <p><b>Ce que mesure la perte :</b> la part de probabilité qui va aux chemins justes.</p>
+    <ul>
+     <li><b>Tous les chemins se partagent un gâteau qui vaut 1.</b> Il y en a 8<sup>14</sup> ≈ 4 400 milliards (8 classes à chacune des 14 frames), dont seulement 116 280 justes.</li>
+     <li><b>La CTC additionne seulement les justes.</b> Grosse part, petite perte. Petite part, grande perte.</li>
+     <li><b>Au début</b>, le modèle étale sa probabilité partout. Presque tout le gâteau part dans les chemins faux, bien plus nombreux, et chaque chemin juste ne vaut presque rien.</li>
+     <li><b>En s'entraînant</b>, après chaque clip, ses poids sont corrigés un peu pour augmenter la probabilité des cases des phonèmes du clip, dans le bon ordre (<b>l</b> plutôt au début, <b>i</b> plutôt à la fin). Comme chaque colonne somme à 1, augmenter ces cases fait baisser les autres, par exemple celles des phonèmes absents du clip. Un chemin juste étant le produit de ses 14 cases (3000 sur un vrai clip), son produit grandit, celui des chemins faux diminue. La part des chemins justes grossit et la perte baisse. Pourquoi ces cases augmentent aux bonnes frames : voir ci-dessous.</li>
+    </ul>
+    <p><b>Pourquoi il finit au bon endroit :</b> les clips passent les uns après les autres (par petits paquets, les batchs), mais c'est toujours le même réseau qui est corrigé un peu à chaque fois. Ses poids sont gardés d'un clip au suivant. Et il ne voit qu'un bout de spectro, sans savoir de quel clip il vient.</p>
+    <ol>
+     <li>Sur « les amis », la cible dit seulement que <b>a</b> vient après <b>␣</b> et avant <b>m</b> (c'est l'ordre de <b>l e z ␣ a m i</b>), pas à quelle frame. Le modèle peut prendre la mauvaise habitude de dire « a » sur le son m : ici, la perte ne le punit pas.</li>
+     <li>Plus tard arrive le clip « mot » (<b>m o</b>). Avec les mêmes poids, il dit « a » sur le son m. Mais il n'y a pas de a dans cette cible : la perte est grande, les poids sont corrigés, la mauvaise habitude recule.</li>
+     <li>Une habitude fausse finit toujours punie par un clip ou un autre. La vraie (« le son a veut dire a ») ne l'est jamais. Après des milliers de clips, c'est la seule qui reste.</li>
+    </ol>
    </div>
 
    <div class="q">
