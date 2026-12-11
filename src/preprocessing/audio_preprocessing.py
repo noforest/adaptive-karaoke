@@ -59,8 +59,10 @@ def wav_to_spectro(model_params):
         np.save(spectro_path, S_db.astype(np.float32))
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Log-mel spectrogrammes de songs/ -> spectro/<params>/")
+def model_params_from_cli(description):
+    """--preset brazier|park (défaut brazier) ou --params SR FFT HOP BIN -> model_params.
+    Partagé avec make_clips.py pour choisir le même dossier de spectros."""
+    ap = argparse.ArgumentParser(description=description)
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--preset", choices=["brazier", "park"], default="brazier",
                        help="paramètres d'un papier (défaut : brazier)")
@@ -73,6 +75,10 @@ if __name__ == "__main__":
     else:
         model_params = {"brazier": BRAZIER_2021, "park": PARK_2024}[args.preset]
     print(f"Paramètres : {model_params}")
+    return model_params
 
+
+if __name__ == "__main__":
+    model_params = model_params_from_cli("Log-mel spectrogrammes de songs/ -> spectro/<params>/")
     with EmissionsTracker(project_name=Path(__file__).stem) as tracker:
         wav_to_spectro(model_params)

@@ -36,6 +36,9 @@ SPECTRO_DIR = DATA_DIR / "spectro"
 # lyrics_preprocessing : un <id>.json par chanson (mots + timestamps + phonèmes)
 PHONES_DIR = DATA_DIR / "phones"
 
+# make_clips : clips/<preset>/<id>_<k>.npz + index.csv
+CLIPS_DIR = DATA_DIR / "clips"
+
 # Inventaire de jhuang448 (LyricsAlignment-Multilingual, data.py, phone_dict), à garder
 # identique pour pouvoir distiller leur modèle : 69 phonèmes + espace (69), inconnu (70),
 # blank CTC (71) = 72 classes. Les voyelles nasales ont un tilde combinant (U+0303).

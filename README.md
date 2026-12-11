@@ -90,23 +90,20 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      sv 3,6 %, mais nl 14,7 % et pl 11,1 % (+ 28,7 % de lignes en repli pour pl).
      Décision : **nl et pl écartés de l'entraînement** (137 chansons, ~2 % des données),
      leurs json restent sur le disque, le filtrage se fait à l'étape 4
-3. **Clips de 30 s** (`src/preprocessing/audio_slices.py` contient la logique, mais à la volée)
-   - [ ] script `src/preprocessing/make_clips.py` (réutilise `clip_starts` et `get_clip`),
-     mêmes presets que l'étape 1 (`--preset brazier|park` ou `--params`) : lit
-     `spectro/<preset>/`, écrit `clips/<preset>/<id>_<k>.npz`
-   - [ ] contenu d'un clip : spectro (float16, `[80, 3000]` pour brazier), suite d'ids de
-     phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots, inconnu = 70), `t0`
-   - [ ] seulement des clips complets de 30 s, pas de padding (fini `n_valid`)
-   - [ ] nl et pl ignorés dès cette étape
-   - [ ] estimer le disque avant : ~11 Mo / chanson de 4 min (pas de 10 s, float16)
-   - [ ] vérifier la contrainte CTC : frames >= nb phonèmes + répétitions, sinon jeter le clip
-   - [ ] clips sans paroles **gardés** (consigne du prof, ça arrivera souvent en chantant) :
-     cible `[72]` (token instrumental, `INSTRU_ID` dans `src/const.py`). « Sans paroles »
-     veut dire qu'aucun mot ne touche la fenêtre
-   - [ ] clips dont tous les mots sont coupés par les bords : jetés (cible vide alors qu'on
-     y chante, les marquer instrumental apprendrait une erreur)
-   - [ ] `clips/<preset>/index.csv` (fichier, chanson, langue, `t0`, nb phonèmes,
-     instrumental) pour l'étape 4
+3. **Clips de 30 s** (`src/preprocessing/make_clips.py`, découpage dans `audio_slices.py`)
+   - [x] `make_clips.py` (mêmes presets que l'étape 1) : `spectro/<preset>/` + `phones/` ->
+     `clips/<preset>/<id>_<k>.npz` (spectro float16, ids, `t0`) + `index.csv` pour l'étape 4
+     - clips complets de 30 s toutes les 10 s, plus un dernier calé sur la fin, pas de padding
+     - cible : phonèmes des mots entièrement dans le clip, `␣` entre les mots, inconnu = 70.
+       Ex. : « les amis » dedans et « bonjour » coupé à la fin donnent `l e z ␣ a m i`, le début
+       de « bonjour » reste audible (la CTC le met en blank) et il sera entier dans le clip suivant
+     - aucun mot dans le clip : cible `[72]` (instrumental, consigne du prof). Que des mots
+       coupés par les bords : clip jeté (on y chante, ce n'est pas instrumental)
+     - jetés aussi : nl, pl, et les clips qui ne respectent pas la contrainte CTC
+       (frames >= nb phonèmes + répétitions)
+     - disque : ~11 Mo / chanson de 4 min, ~60 Go pour brazier sur tout DALI
+   - [ ] lancer sur le toy dataset (sas) puis sur tout DALI (deepeirb), regarder le bilan final
+     (clips, instrumentaux, jetés). Relancer reprend où il s'est arrêté
    - [ ] question au prof : dans un clip avec paroles, un long passage instrumental entre
      deux phrases reste en blank. Faut-il y insérer le token instrumental dans la cible ?
 4. **Filtrage + splits**
