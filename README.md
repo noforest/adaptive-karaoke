@@ -91,12 +91,24 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      Décision : **nl et pl écartés de l'entraînement** (137 chansons, ~2 % des données),
      leurs json restent sur le disque, le filtrage se fait à l'étape 4
 3. **Clips de 30 s** (`src/preprocessing/audio_slices.py` contient la logique, mais à la volée)
-   - [ ] script qui écrit pour chaque clip : spectro `[80, 3000]` (float16), suite d'ids
-     de phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots), `n_valid`, `t0`
+   - [ ] script `src/preprocessing/make_clips.py` (réutilise `clip_starts` et `get_clip`),
+     mêmes presets que l'étape 1 (`--preset brazier|park` ou `--params`) : lit
+     `spectro/<preset>/`, écrit `clips/<preset>/<id>_<k>.npz`
+   - [ ] contenu d'un clip : spectro (float16, `[80, 3000]` pour brazier), suite d'ids de
+     phonèmes (mots entièrement dans la fenêtre, `␣` entre les mots, inconnu = 70), `t0`
+   - [ ] seulement des clips complets de 30 s, pas de padding (fini `n_valid`)
+   - [ ] nl et pl ignorés dès cette étape
    - [ ] estimer le disque avant : ~11 Mo / chanson de 4 min (pas de 10 s, float16)
    - [ ] vérifier la contrainte CTC : frames >= nb phonèmes + répétitions, sinon jeter le clip
-   - [ ] clips sans paroles : les jeter pour le 1er entraînement (une cible CTC vide est
-     possible, à rediscuter avec le prof)
+   - [ ] clips sans paroles **gardés** (consigne du prof, ça arrivera souvent en chantant) :
+     cible `[72]` (token instrumental, `INSTRU_ID` dans `src/const.py`). « Sans paroles »
+     veut dire qu'aucun mot ne touche la fenêtre
+   - [ ] clips dont tous les mots sont coupés par les bords : jetés (cible vide alors qu'on
+     y chante, les marquer instrumental apprendrait une erreur)
+   - [ ] `clips/<preset>/index.csv` (fichier, chanson, langue, `t0`, nb phonèmes,
+     instrumental) pour l'étape 4
+   - [ ] question au prof : dans un clip avec paroles, un long passage instrumental entre
+     deux phrases reste en blank. Faut-il y insérer le token instrumental dans la cible ?
 4. **Filtrage + splits**
    - [ ] garder seulement les chansons ayant : wav + spectro + json, en langue en, de, es,
      fr, it ou sv (nl et pl écartés, voir étape 2)
@@ -105,10 +117,16 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [ ] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s)
    - [ ] normalisation : moyenne/écart-type des spectros sur le train seulement, sauvés
      dans `stats.npz` pour standardiser (en plus du `ref=np.max` par chanson)
-   - [ ] écrire un manifest (`train.csv`, `valid.csv` : chemin clip, nb phonèmes, langue)
+   - [ ] compter la part de clips instrumentaux (intros, solos, fins) et en retirer une
+     partie du train s'ils déséquilibrent trop les données
+   - [ ] écrire un manifest (`train.csv`, `valid.csv` : chemin clip, nb phonèmes, langue,
+     instrumental)
 5. **Avant de lancer**
-   - [ ] `crnn.py` : passer de `CrossEntropyLoss` à `CTCLoss(blank=71, zero_infinity=True)`,
+   - [ ] `crnn.py` : passer de `CrossEntropyLoss` à `CTCLoss(blank=BLANK_ID, zero_infinity=True)`,
+     sortie sur `N_CLASSES` = 73 classes (le code d'exemple a encore `n_phones = 72` en dur),
      sortir le code d'exemple du module
+   - [ ] distillation (plus tard) : le modèle de jhuang448 n'a pas de classe instrumental,
+     comparer seulement les 72 classes communes
    - [ ] Dataset minimal sur le manifest + test des shapes sur le toy dataset
    - [ ] overfit sur ~10 clips (la loss doit tendre vers 0) avant de lancer sur tout DALI
 

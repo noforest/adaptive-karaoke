@@ -39,17 +39,18 @@ PHONES_DIR = DATA_DIR / "phones"
 # Inventaire de jhuang448 (LyricsAlignment-Multilingual, data.py, phone_dict), à garder
 # identique pour pouvoir distiller leur modèle : 69 phonèmes + espace (69), inconnu (70),
 # blank CTC (71) = 72 classes. Les voyelles nasales ont un tilde combinant (U+0303).
+# On ajoute instrumental (72), la cible des clips sans paroles (consigne du prof)
 
 PHONES = ['a', 'aɪ', 'aʊ', 'b', 'd', 'dʒ', 'e', 'ee', 'eɪ', 'eː', 'f', 'h', 'i', 'iː', 'j', 
           'k', 'l', 'm', 'n', 'o', 'oʊ', 'oː', 'p', 'r', 's', 'ss', 't', 'ts', 'tʃ', 'tː', 
           'u', 'uː', 'v', 'w', 'x', 'y', 'z', 'æ', 'ç', 'ð', 'ŋ', 'ɐ', 'ɑː', 'ɑːɹ', 'ɑ̃', 
           'ɔ', 'ɔː', 'ɔ̃', 'ə', 'ɚ', 'ɛ', 'ɛ̃', 'ɜ', 'ɜː', 'ɡ', 'ɣ', 'ɪ', 'ɲ', 'ɹ', 'ɾ', 'ʁ', 
-          'ʃ', 'ʊ', 'ʊɹ', 'ʌ', 'ʒ', 'ʝ', 'β', 'θ', ' '] # 70 + unk = 71 in total 72, epsilon id is 71
+          'ʃ', 'ʊ', 'ʊɹ', 'ʌ', 'ʒ', 'ʝ', 'β', 'θ', ' '] # 70 + unk = 71 in total 72, epsilon id is 71, + instrumental 72 = 73
 
 
 PHONE2ID = {p: i for i, p in enumerate(PHONES)}
-SPACE_ID, UNK_ID, BLANK_ID = 69, 70, 71
-N_CLASSES = 72
+SPACE_ID, UNK_ID, BLANK_ID, INSTRU_ID = 69, 70, 71, 72
+N_CLASSES = 73
 assert len(PHONES) == 70 and PHONE2ID[' '] == SPACE_ID
 
 
