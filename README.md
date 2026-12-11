@@ -107,6 +107,7 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      - jetés aussi : les clips qui ne respectent pas la contrainte CTC
        (frames >= nb phonèmes + répétitions)
      - disque : ~11 Mo / chanson de 4 min, ~60 Go pour brazier sur tout DALI
+   - [ ] ajouter les lyrics à l'interieur des clips 
    - [ ] lancer sur le toy dataset (sas) puis sur tout DALI (deepeirb), regarder le bilan final
      (clips, instrumentaux, jetés). Relancer reprend où il s'est arrêté
    - [ ] question au prof : dans un clip avec paroles, un long passage instrumental entre
