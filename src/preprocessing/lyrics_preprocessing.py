@@ -27,9 +27,9 @@ from phonemizer.separator import Separator
 from dali.dali_reader import read_annotation
 
 # Anglais en en-us (pas en-gb) car l'inventaire de jhuang448 est américain (ɚ, oʊ, ɑːɹ).
-LANG_TRANSLATION = {'french':'fr-fr', 'dutch': 'nl', 'spanish': 'es',
-                    'italian': 'it',  'english': 'en-us', 'german': 'de',
-                    'swedish': 'sv', 'polish': 'pl',
+LANG_TRANSLATION = {'french':'fr-fr',  'spanish': 'es', 'italian': 'it',
+                    'english': 'en-us', 'german': 'de', 'swedish': 'sv', 
+                    # 'polish': 'pl', 'dutch': 'nl',
                     # 'turkish': 'tr', 'norwegian': 'nb', 'hungarian': 'hu',
                     # 'czech': 'cs', 'welsh': 'cy', 'estonian': 'et',
                     # 'swahili': 'sw', 'finnish': 'fi', 'portuguese': 'pt',

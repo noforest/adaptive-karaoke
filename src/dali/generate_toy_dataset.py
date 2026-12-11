@@ -1,6 +1,9 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/, pour lancer avec python src/.../script.py
+
+from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
+from dali_reader import read_annotation
 import random
 from const import *
 import shutil
@@ -31,11 +34,12 @@ def main():
 
     for cnt in range(SAMPLE_SIZE):
         id = random.choice(idx)
-        # try:
-        copy_files_to_local(id)
-        # except:
-        #     cnt = cnt - 1
-        #     print("id not downloaded")
+        annot = read_annotation(id)
+        lang = annot["info"]["metadata"]["language"]
+        if lang in LANG_TRANSLATION:
+            copy_files_to_local(id)
+        else:
+            cnt -=1
 
 
 if __name__ == "__main__":
