@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # src/, pour lancer avec python src/.../script.py
 
 from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
-from dali_reader import read_annotation
+from dali.dali_reader import read_annotation
 import random
 from const import *
 import shutil
@@ -31,15 +31,16 @@ def main():
 
     idx = os.listdir(SONGS_DIR)
     idx = [f.split('.')[0] for f in idx]
+    random.shuffle(idx)  # ordre au hasard, sans doublon
 
-    for cnt in range(SAMPLE_SIZE):
-        id = random.choice(idx)
-        annot = read_annotation(id)
-        lang = annot["info"]["metadata"]["language"]
-        if lang in LANG_TRANSLATION:
+    n_copied = 0
+    for id in idx:
+        if n_copied == SAMPLE_SIZE:
+            break
+        lang = read_annotation(id)["info"]["metadata"]["language"]
+        if lang in LANG_TRANSLATION:  # seulement les langues phonémisées
             copy_files_to_local(id)
-        else:
-            cnt -=1
+            n_copied += 1
 
 
 if __name__ == "__main__":
