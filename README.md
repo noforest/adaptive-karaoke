@@ -44,7 +44,7 @@ pip install -U "yt-dlp[default]"
 - [ ] clean up le code
 - [ ] LYRICS:
   - [x] obtenir les texts des chansion avec timesteps (`phones/<id>.json`)
-  - [x] convertir le mot en phonem (espeak, 8 langues de `LANG_TRANSLATION`)
+  - [x] convertir le mot en phonem (espeak, 6 langues de `LANG_TRANSLATION`)
   - [ ] traduire les phonem en bon alphabet -> voir "Preprocessing offline", étape 2
 - [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
 - [ ] MODEL
@@ -76,7 +76,8 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [x] phonèmes séparés (`;`), plus de "θɹuː" collé
    - [x] anglais en `en-us` (pas `en-gb`, l'inventaire de jhuang448 est américain), minuscules,
      sans ponctuation, marqueurs de langue `(en)` retirés
-   - [x] 8 langues phonémisées : en, fr, de, it, es (celles de jhuang448) + nl, sv, pl
+   - [x] 6 langues phonémisées : en, fr, de, it, es (celles de jhuang448) + sv, la seule
+     liste des langues est `LANG_TRANSLATION` (toy dataset, phonèmes et clips s'y alignent)
    - [x] inventaire de jhuang448 dans `src/const.py` (`PHONES`, `PHONE2ID`) : 69 phonèmes +
      espace (69) + inconnu (70) + blank (71) = 72 classes, requis pour la distillation
    - [x] un seul fichier par chanson : `phones/<id>.json` (fini `annot/<id>.json` et `_w.json`)
@@ -88,8 +89,12 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [x] supprimer l'ancien dossier `annot/` (plus lu)
    - [x] bilan sur tout DALI (6168 chansons) : en, de, es, fr, it entre 0,7 et 2 % d'inconnus,
      sv 3,6 %, mais nl 14,7 % et pl 11,1 % (+ 28,7 % de lignes en repli pour pl).
-     Décision : **nl et pl écartés de l'entraînement** (137 chansons, ~2 % des données),
-     leurs json restent sur le disque, le filtrage se fait à l'étape 4
+     Décision : **nl et pl écartés** (137 chansons, ~2 % des données) : retirés de
+     `LANG_TRANSLATION`. Pourquoi : on se limite aux 70 symboles de jhuang448 (69 phonèmes
+     + espace, comme sur leur GitHub, pour la distillation), et nl et pl en sortent trop souvent
+     (11 à 15 % d'inconnus), pour seulement ~2 % des données
+   - [ ] supprimer les 137 json nl et pl de `phones/` sur deepeirb, pour que le disque
+     corresponde au code
 3. **Clips de 30 s** (`src/preprocessing/make_clips.py`, découpage dans `audio_slices.py`)
    - [x] `make_clips.py` (mêmes presets que l'étape 1) : `spectro/<preset>/` + `phones/` ->
      `clips/<preset>/<id>_<k>.npz` (spectro float16, ids, `t0`) + `index.csv` pour l'étape 4
@@ -99,7 +104,7 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
        de « bonjour » reste audible (la CTC le met en blank) et il sera entier dans le clip suivant
      - aucun mot dans le clip : cible `[72]` (instrumental, consigne du prof). Que des mots
        coupés par les bords : clip jeté (on y chante, ce n'est pas instrumental)
-     - jetés aussi : nl, pl, et les clips qui ne respectent pas la contrainte CTC
+     - jetés aussi : les clips qui ne respectent pas la contrainte CTC
        (frames >= nb phonèmes + répétitions)
      - disque : ~11 Mo / chanson de 4 min, ~60 Go pour brazier sur tout DALI
    - [ ] lancer sur le toy dataset (sas) puis sur tout DALI (deepeirb), regarder le bilan final
@@ -107,8 +112,8 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [ ] question au prof : dans un clip avec paroles, un long passage instrumental entre
      deux phrases reste en blank. Faut-il y insérer le token instrumental dans la cible ?
 4. **Filtrage + splits**
-   - [ ] garder seulement les chansons ayant : wav + spectro + json, en langue en, de, es,
-     fr, it ou sv (nl et pl écartés, voir étape 2)
+   - [x] garder seulement les chansons ayant wav + spectro + json dans une langue de
+     `LANG_TRANSLATION` : déjà fait par `make_clips.py`, `index.csv` ne contient qu'elles
    - [ ] filtrer les annotations mal alignées avec `annot["info"]["scores"]["NCC"]` (seuil à fixer)
    - [ ] récupérer le découpage train/valid de jhuang448 (test = Jamendo / MUSDB, pas DALI)
    - [ ] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s)

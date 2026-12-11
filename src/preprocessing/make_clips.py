@@ -1,6 +1,6 @@
 """
 Découpe les chansons en clips de 30 s : python src/preprocessing/make_clips.py [--preset park]
-- pour chaque spectro de spectro/<preset>/ qui a son phones/<id>.json en en, de, es, fr, it ou sv
+- pour chaque spectro de spectro/<preset>/ qui a son phones/<id>.json dans une langue de LANG_TRANSLATION
 - un clip complet toutes les 10 s, plus un dernier calé sur la fin (pas de padding)
 - cible : ids des phonèmes des mots entièrement dans le clip, espace (69) entre deux mots.
   Un mot coupé par un bord est retiré de la cible (il est entier dans un clip voisin)
@@ -21,8 +21,7 @@ from codecarbon import EmissionsTracker
 from const import CLIPS_DIR, PHONES_DIR, PHONE2ID, SPACE_ID, UNK_ID, INSTRU_ID, SEGMENT_LENGTH
 from preprocessing.audio_preprocessing import spectro_dir, model_params_from_cli
 from preprocessing.audio_slices import clip_starts, get_clip
-
-KEPT_LANGS = {"en-us", "de", "es", "fr-fr", "it", "sv"}  # nl et pl écartés (README, étape 2)
+from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
 
 
 def clip_target(words, t0, t1):
@@ -70,7 +69,7 @@ def make_clips(model_params):
             counts["sans json"] += 1
             continue
         song = json.loads(json_path.read_text(encoding="utf-8"))
-        if song["lang"] not in KEPT_LANGS:
+        if song["lang"] not in LANG_TRANSLATION.values():  # garde-fou contre un vieux json
             counts["langue écartée"] += 1
             continue
 
