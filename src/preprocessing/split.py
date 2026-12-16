@@ -11,32 +11,76 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from dali.dali_reader import list_ids, read_annotation
 from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
-from const import SONGS_DIR, PHONES_DIR, CLIPS_DIR, BLANK_ID
-
+from const import SONGS_DIR, PHONES_DIR, CLIPS_DIR, BLANK_ID, SEGMENT_LENGTH
 
 
 class ClipDataset(Dataset):
-    """Clips de 30 s d'un ou plusieurs splits : clips/<preset>/<id>_<k>.npz référencés
-    par index.csv. Le DataLoader ne fait que np.load + torch.from_numpy (consigne du
-    prof), aucun calcul à la volée."""
+    """Clips and the words fully contained within each clip."""
 
     def __init__(self, clips_dir, song_ids):
         index = clips_dir / "index.csv"
         if not index.exists():
-            raise FileNotFoundError(f"{index} : lancer d'abord src/preprocessing/make_clips.py")
+            raise FileNotFoundError(
+                f"{index} : lancer d'abord src/preprocessing/make_clips.py"
+            )
+
         wanted = set(song_ids)
+        self.rows = []
+
         with open(index, newline="", encoding="utf-8") as f:
-            self.paths = [clips_dir / row["file"] for row in csv.DictReader(f)
-                          if row["song"] in wanted]
+            for row in csv.DictReader(f):
+                if row["song"] not in wanted:
+                    continue
+
+                # Change "start" here if index.csv uses another column name.
+                start = float(row["start"])
+                end = start + SEGMENT_LENGTH
+
+                self.rows.append({
+                    "file": clips_dir / row["file"],
+                    "song": row["song"],
+                    "start": start,
+                    "end": end,
+                })
+
+        # Load each song's annotations once, rather than once per clip.
+        self.words_by_song = {}
+        for song_id in wanted:
+            path = PHONES_DIR / f"{song_id}.json"
+            if path.exists():
+                with open(path, encoding="utf-8") as f:
+                    self.words_by_song[song_id] = json.load(f)["words"]
 
     def __len__(self):
-        return len(self.paths)
+        return len(self.rows)
 
     def __getitem__(self, idx):
-        with np.load(self.paths[idx]) as npz:
-            spectro = torch.from_numpy(npz["spectro"].astype(np.float32))  # [n_mels, frames]
-            ids = torch.from_numpy(npz["ids"].astype(np.int64))            # [n_ids]
-        return spectro, ids
+        row = self.rows[idx]
+
+        with np.load(row["file"]) as npz:
+            spectro = torch.from_numpy(
+                npz["spectro"].astype(np.float32)
+            )
+
+        # Keep only words entirely inside the clip: start <= word start
+        # and word end <= clip end.
+        words = [
+            word for word in self.words_by_song.get(row["song"], [])
+            if float(word["start"]) >= row["start"]
+            and float(word["end"]) <= row["end"]
+        ]
+
+        lyrics = [
+            {
+                "start": float(word["start"]),
+                "end": float(word["end"]),
+                "word": word["word"],
+                "phones": word["phones"],
+            }
+            for word in words
+        ]
+
+        return spectro, lyrics
 
 
 def kept_song_ids():
