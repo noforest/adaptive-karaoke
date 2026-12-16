@@ -17,8 +17,10 @@ from const import SONGS_DIR, PHONES_DIR, CLIPS_DIR, BLANK_ID, SEGMENT_LENGTH
 class ClipDataset(Dataset):
     """Clips and the words fully contained within each clip."""
 
-    def __init__(self, clips_dir, song_ids):
-        index = clips_dir / "index.csv"
+    def __init__(self, clips_dir, song_ids, parameters=None):
+        if parameters is None:
+            parameters = {"clip_dir" : "brazier"}
+        index = clips_dir / parameters["clip_dir"] /"index.csv"
         if not index.exists():
             raise FileNotFoundError(
                 f"{index} : lancer d'abord src/preprocessing/make_clips.py"
