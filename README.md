@@ -133,6 +133,12 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [ ] Dataset minimal sur le manifest + test des shapes sur le toy dataset
    - [ ] overfit sur ~10 clips (la loss doit tendre vers 0) avant de lancer sur tout DALI
 
+### Pipeline de sortie
+- [ ] recuperer le flux audio
+- [ ] calculer les features selon les parametres du model sur le flux audio
+- [ ] envoyer la fenetre au model entrainer
+- [ ] voir comment faire un aligmenent avec le texte annoter
+- [ ] 
 
 
 ## DALI
