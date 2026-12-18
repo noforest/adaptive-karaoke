@@ -147,13 +147,18 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
    - [x] Dataset minimal sur le manifest (`train.py`), testé sur de faux clips
    - [ ] relancer `make_clips.py` puis `split.py` sur le toy dataset (sas) pour valider sur de vraies données
    - [ ] overfit sur ~10 clips (la loss doit tendre vers 0) avant de lancer sur tout DALI
+6. **Entrainement**
+  - [ ] lancer entrainement avec les 2 architectures et parametres de clips
+  - [ ] mettre les checkpoints sur thor (si possible) ou github ou drive  
 
-### Pipeline de sortie
-- [ ] recuperer le flux audio
-- [ ] calculer les features selon les parametres du model sur le flux audio
-- [ ] envoyer la fenetre au model entrainer
+### Pipeline à l'inférence
+- [ ] recuperer le flux audio du micro (Matmom, librosa ou sounddevice)
+- [ ] calculer les features selon les parametres du model sur le flux audio (on normalise soit avec la moyenne de l'entrainement ou les features). 
+- [ ] envoyer la fenetre au model entraînée -> une matrice de probabilité
+- [ ] extraire le vecteur central pour exctaire l'alignement.
 - [ ] voir comment faire un aligmenent avec le texte annoter
-- [ ] 
+- [ ] Comment aligner une sequence de vecteur avec une matrice deja calculee (DTW, sur repo lyrics alignment)
+- [ ] slides à faire (oral et jalon)
 
 
 ## DALI
