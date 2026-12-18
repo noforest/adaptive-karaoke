@@ -3,6 +3,11 @@ import os
 import socket
 from pathlib import Path
 
+# Tout ce que les scripts créent est partagé entre nous sur deepeirb : dossiers en 777, fichiers en
+# 666 (rw pour tous, le x ne sert à rien sur des données). Tous les scripts importent const, donc
+# ça couvre spectros, clips, csv, checkpoints, logs... Les fichiers déjà existants ne changent pas.
+os.umask(0)
+
 # deepeirb: vraies données dans /data1/nforest001/karaoke-project/data
 #            (KARAOKE_TOY=1 python ...  pour utiliser le toy dataset à la place)
 # ailleurs (sas): toujours le toy dataset <repo>/toydata
