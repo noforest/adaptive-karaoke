@@ -86,32 +86,3 @@ class AcousticCRNN(nn.Module):
         x, _ = self.lstm(x)           # [B, T, 1024]
         return self.output_layer(x)   # [B, T, n_phones]
 
-
-# Example training step
-device = "cuda" if torch.cuda.is_available() else "cpu"
-
-n_mels = 80
-n_phones = 72  # Include whatever phone inventory your labels use.
-model = AcousticCRNN(n_mels, n_phones).to(device)
-optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-
-# log_mel: [B, T, n_mels], computed from audio
-# phone_ids: [B, T], frame-aligned integer phone labels
-#
-# Use ignore_index for padded frames, if batches contain padding.
-criterion = nn.CrossEntropyLoss(ignore_index=-100)
-
-# logits = model(log_mel.to(device))
-# targets = phone_ids.to(device)
-# loss = criterion(
-#     logits.reshape(-1, n_phones),
-#     targets.reshape(-1),
-# )
-#
-# optimizer.zero_grad()
-# loss.backward()
-# optimizer.step()
-
-# Inference:
-# logits = model(log_mel)
-# ppg = torch.softmax(logits, dim=-1)  # [B, T, n_phones]

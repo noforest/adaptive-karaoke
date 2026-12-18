@@ -42,15 +42,15 @@ pip install -U "yt-dlp[default]"
 - [x] toy dataset
 - [x] téléchargement audio DALI (`src/dali/dali_worker.py`)
 - [ ] clean up le code
-- [ ] LYRICS:
+- [x] LYRICS:
   - [x] obtenir les texts des chansion avec timesteps (`phones/<id>.json`)
   - [x] convertir le mot en phonem (espeak, 6 langues de `LANG_TRANSLATION`)
-  - [ ] traduire les phonem en bon alphabet -> voir "Preprocessing offline", étape 2
+  - [x] traduire les phonem en bon alphabet -> voir "Preprocessing offline", étape 2
 - [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
 - [ ] MODEL
   - [ ] preparation des paroles en clip de 30s (ignorere les mots chevauchant) -> étape 3
-  - [ ] splits (train / valid / test) -> étape 4
-  - [ ] construire model architecture selon les papiers avec des parametres robustes. (brouillon causal dans `src/models/crnn.py`)
+  - [x] splits (train / valid / test) -> étape 4
+  - [x] construire model architecture selon les papiers avec des parametres robustes. (brouillon causal dans `src/models/crnn.py`)
   - [ ] premier test shapes etc pour les models et architectures
   - [ ] ajouter des données de test éventuellement (en telechant les sous-titre youtube ou api spotify ou un mec ou claude)
 

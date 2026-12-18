@@ -11,7 +11,8 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from dali.dali_reader import list_ids, read_annotation
 from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
-from const import SONGS_DIR, PHONES_DIR, CLIPS_DIR, BLANK_ID, SEGMENT_LENGTH
+from const import (SONGS_DIR, PHONES_DIR, CLIPS_DIR, BLANK_ID, SEGMENT_LENGTH,
+                   PHONE2ID, SPACE_ID, UNK_ID, INSTRU_ID)
 
 
 class ClipDataset(Dataset):
@@ -34,8 +35,8 @@ class ClipDataset(Dataset):
                 if row["song"] not in wanted:
                     continue
 
-                # Change "start" here if index.csv uses another column name.
-                start = float(row["start"])
+                # index.csv : "t0" = début du clip en secondes
+                start = float(row["t0"])
                 end = start + SEGMENT_LENGTH
 
                 self.rows.append({
@@ -64,25 +65,21 @@ class ClipDataset(Dataset):
                 npz["spectro"].astype(np.float32)
             )
 
-        # Keep only words entirely inside the clip: start <= word start
-        # and word end <= clip end.
+        # mots entièrement dans le clip (les clips du index.csv ont déjà été validés
+        # par make_clips : cibles identiques à make_clips.clip_target)
         words = [
             word for word in self.words_by_song.get(row["song"], [])
-            if float(word["start"]) >= row["start"]
-            and float(word["end"]) <= row["end"]
+            if word["start"] >= row["start"] and word["end"] <= row["end"]
         ]
+        ids = []
+        for word in words:
+            if ids:
+                ids.append(SPACE_ID)
+            for phone in word["phones"]:
+                ids.append(PHONE2ID.get(phone, UNK_ID))
+        target = ids if ids else [INSTRU_ID]  # aucun mot dans le clip : instrumental
 
-        lyrics = [
-            {
-                "start": float(word["start"]),
-                "end": float(word["end"]),
-                "word": word["word"],
-                "phones": word["phones"],
-            }
-            for word in words
-        ]
-
-        return spectro, lyrics
+        return spectro, torch.tensor(target, dtype=torch.long)
 
 
 def kept_song_ids():
@@ -162,9 +159,9 @@ def make_dataloaders(share=0.95, batch_size=16, preset="brazier"):
     de clips/<preset>/. Shuffle pour le train (les clips se chevauchent mais le split
     est par chanson), pas de shuffle pour le test."""
     train_ids, test_ids = train_split(share)
-    clips_dir = CLIPS_DIR / preset
-    train = DataLoader(ClipDataset(clips_dir, train_ids), batch_size=batch_size,
+    parameters = {"clip_dir": preset}  # ClipDataset lit clips/<preset>/index.csv
+    train = DataLoader(ClipDataset(CLIPS_DIR, train_ids, parameters), batch_size=batch_size,
                        shuffle=True, collate_fn=collate_clips)
-    test = DataLoader(ClipDataset(clips_dir, test_ids), batch_size=batch_size,
+    test = DataLoader(ClipDataset(CLIPS_DIR, test_ids, parameters), batch_size=batch_size,
                       shuffle=False, collate_fn=collate_clips)
     return train, test
