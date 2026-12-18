@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+import tqdm
 from codecarbon import EmissionsTracker
 from torch.utils.data import DataLoader, Dataset
 
@@ -50,13 +51,15 @@ def collate(batch):
     return torch.stack(spectros), torch.cat(ids), torch.tensor([len(i) for i in ids])
 
 
-def run_epoch(model, loader, ctc, device, optimizer=None):
-    """Une passe sur loader, avec mise à jour des poids si optimizer est donné. Renvoie la loss moyenne."""
+def run_epoch(model, loader, ctc, device, optimizer=None, desc=""):
+    """Une passe sur loader, avec mise à jour des poids si optimizer est donné. Renvoie la loss moyenne.
+    Barre tqdm en clips (pas en batchs) : 52000/117011 clips, temps restant, loss moyenne courante."""
     training = optimizer is not None
     model.train(training)
-    total, n, t = 0.0, 0, time.time()
+    total, n = 0.0, 0
+    bar = tqdm.tqdm(total=len(loader.dataset), desc=desc, unit="clip", mininterval=1)
     with torch.set_grad_enabled(training):
-        for i, (spectro, targets, target_lengths) in enumerate(loader, 1):
+        for spectro, targets, target_lengths in loader:
             log_probs = model(spectro.to(device)).log_softmax(-1).transpose(0, 1)  # [T, B, C]
             input_lengths = torch.full((spectro.shape[0],), log_probs.shape[0], dtype=torch.long, device=device)
             loss = (ctc(log_probs, targets.to(device), input_lengths, target_lengths) / input_lengths.float()).mean()
@@ -67,8 +70,9 @@ def run_epoch(model, loader, ctc, device, optimizer=None):
                 optimizer.step()
             total += loss.item() * len(target_lengths)
             n += len(target_lengths)
-            if training and i % 500 == 0:  # une époque complète dure longtemps : de quoi estimer sa durée
-                print(f"  batch {i}/{len(loader)}  loss {total / n:.3f}  {time.time() - t:.0f} s", flush=True)
+            bar.update(len(target_lengths))
+            bar.set_postfix(loss=f"{total / n:.3f}", refresh=False)
+    bar.close()
     return total / n
 
 
@@ -122,8 +126,8 @@ def main():
 
     for epoch in range(start, args.epochs):
         t = time.time()
-        train_loss = run_epoch(model, train_loader, ctc, device, optimizer)
-        valid_loss = run_epoch(model, valid_loader, ctc, device)
+        train_loss = run_epoch(model, train_loader, ctc, device, optimizer, desc=f"époque {epoch} train")
+        valid_loss = run_epoch(model, valid_loader, ctc, device, desc=f"époque {epoch} valid")
         improved = valid_loss < best
         if improved:
             best, best_epoch = valid_loss, epoch
