@@ -1,6 +1,7 @@
 numpy
 matplotlib
 librosa
+tqdm
 
 # torch et torchaudio doivent rester de la même version.
 torch

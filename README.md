@@ -19,8 +19,19 @@ Les scripts se lancent depuis la racine du repo : `python src/<dossier>/<script>
 src/
 ├── const.py           chemins des données + paramètres des papiers
 ├── dali/              récupérer DALI : lecture des annotations, téléchargement, toy dataset
-├── preprocessing/     offline, dans l'ordre : spectros, phonèmes, clips
-└── models/            crnn.py (causal), cp_resnet.py
+├── preprocessing/     offline, dans l'ordre : spectros, phonèmes, clips, splits
+├── models/            crnn.py (CRNN causal, `python src/models/crnn.py` vérifie shapes et causalité)
+└── train.py           entraînement CTC
+```
+
+Chaîne complète (deepeirb, ou sas avec le toy dataset) :
+```
+python src/preprocessing/audio_preprocessing.py   # songs/ -> spectro/brazier/
+python src/preprocessing/phonemize_songs.py       # annot_tismir/ -> phones/
+python src/preprocessing/make_clips.py            # -> clips/brazier/*.npz + index.csv
+python src/preprocessing/split.py                 # -> train.csv, valid.csv, stats.npz
+python src/train.py --overfit 10 --epochs 300     # la loss doit tendre vers 0
+python src/train.py                               # vrai entraînement, checkpoints/brazier/
 ```
 
 ### Données
@@ -41,17 +52,18 @@ pip install -U "yt-dlp[default]"
 - [x] mettre les parametres selon les papier (sample rate, hop distance, num mels)
 - [x] toy dataset
 - [x] téléchargement audio DALI (`src/dali/dali_worker.py`)
-- [ ] clean up le code
+- [x] clean up le code (`cp_resnet.py`, `check_lines.py`, `UMX_SR` et le code commenté supprimés)
 - [x] LYRICS:
   - [x] obtenir les texts des chansion avec timesteps (`phones/<id>.json`)
   - [x] convertir le mot en phonem (espeak, 6 langues de `LANG_TRANSLATION`)
   - [x] traduire les phonem en bon alphabet -> voir "Preprocessing offline", étape 2
-- [ ] clip ou pas de mots -> classe instumental a voir comment les autres ont fait
+- [x] clip ou pas de mots -> classe instrumental (72) pour les clips sans paroles
 - [ ] MODEL
-  - [ ] preparation des paroles en clip de 30s (ignorere les mots chevauchant) -> étape 3
+  - [x] preparation des paroles en clip de 30s (ignorer les mots chevauchants) -> étape 3
   - [x] splits (train / valid / test) -> étape 4
   - [x] construire model architecture selon les papiers avec des parametres robustes. (brouillon causal dans `src/models/crnn.py`)
-  - [ ] premier test shapes etc pour les models et architectures
+  - [x] premier test shapes etc pour les models et architectures (`python src/models/crnn.py`)
+  - [x] boucle d'entraînement CTC (`src/train.py`)
   - [ ] ajouter des données de test éventuellement (en telechant les sous-titre youtube ou api spotify ou un mec ou claude)
 
 ### Preprocessing offline (à finir AVANT l'entraînement)
@@ -107,7 +119,7 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
      - jetés aussi : les clips qui ne respectent pas la contrainte CTC
        (frames >= nb phonèmes + répétitions)
      - disque : ~11 Mo / chanson de 4 min, ~60 Go pour brazier sur tout DALI
-   - [ ] ajouter les lyrics à l'interieur des clips 
+   - [x] lyrics dans les clips : `ids` (cible CTC) et `text` (mots de la cible, "" si instrumental)
    - [ ] lancer sur le toy dataset (sas) puis sur tout DALI (deepeirb), regarder le bilan final
      (clips, instrumentaux, jetés). Relancer reprend où il s'est arrêté
    - [ ] question au prof : dans un clip avec paroles, un long passage instrumental entre
@@ -115,22 +127,25 @@ Pas de séparation de la voix : on entraîne sur le mix (consigne du prof),
 4. **Filtrage + splits**
    - [x] garder seulement les chansons ayant wav + spectro + json dans une langue de
      `LANG_TRANSLATION` : déjà fait par `make_clips.py`, `index.csv` ne contient qu'elles
-   - [ ] filtrer les annotations mal alignées avec `annot["info"]["scores"]["NCC"]` (seuil à fixer)
+   - [x] filtrer les annotations mal alignées avec `annot["info"]["scores"]["NCC"]` : `split.py --ncc 0`
+     affiche la distribution, `--ncc T` écarte les chansons sous T
+   - [ ] fixer le seuil NCC une fois la distribution vue sur tout DALI
    - [ ] récupérer le découpage train/valid de jhuang448 (test = Jamendo / MUSDB, pas DALI)
-   - [ ] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s)
-   - [ ] normalisation : moyenne/écart-type des spectros sur le train seulement, sauvés
-     dans `stats.npz` pour standardiser (en plus du `ref=np.max` par chanson)
-   - [ ] compter la part de clips instrumentaux (intros, solos, fins) et en retirer une
-     partie du train s'ils déséquilibrent trop les données
-   - [ ] écrire un manifest (`train.csv`, `valid.csv` : chemin clip, nb phonèmes, langue,
-     instrumental)
+   - [x] split **par chanson**, jamais par clip (les clips se chevauchent de 20 s), par langue,
+     graine fixe : `src/preprocessing/split.py`
+   - [x] normalisation : moyenne/écart-type des spectros sur le train seulement, sauvés
+     dans `stats.npz` pour standardiser (en plus du `ref=np.max` par chanson). Appliquée dans
+     le modèle (buffers sauvés avec le checkpoint), le DataLoader reste `np.load` + `torch.from_numpy`
+   - [x] compter la part de clips instrumentaux (affichée par `split.py`), `--instru-max 0.1`
+     en retire du train au hasard s'ils déséquilibrent trop les données
+   - [x] écrire un manifest (`train.csv`, `valid.csv` : mêmes colonnes que `index.csv`)
 5. **Avant de lancer**
-   - [ ] `crnn.py` : passer de `CrossEntropyLoss` à `CTCLoss(blank=BLANK_ID, zero_infinity=True)`,
-     sortie sur `N_CLASSES` = 73 classes (le code d'exemple a encore `n_phones = 72` en dur),
-     sortir le code d'exemple du module
+   - [x] `crnn.py` : sortie sur `N_CLASSES` = 73 classes, entrée `[B, n_mels, T]` comme les clips,
+     `CTCLoss(blank=BLANK_ID, zero_infinity=True)` dans `train.py`
    - [ ] distillation (plus tard) : le modèle de jhuang448 n'a pas de classe instrumental,
      comparer seulement les 72 classes communes
-   - [ ] Dataset minimal sur le manifest + test des shapes sur le toy dataset
+   - [x] Dataset minimal sur le manifest (`train.py`), testé sur de faux clips
+   - [ ] relancer `make_clips.py` puis `split.py` sur le toy dataset (sas) pour valider sur de vraies données
    - [ ] overfit sur ~10 clips (la loss doit tendre vers 0) avant de lancer sur tout DALI
 
 

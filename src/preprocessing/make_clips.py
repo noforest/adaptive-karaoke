@@ -5,7 +5,8 @@ Découpe les chansons en clips de 30 s : python src/preprocessing/make_clips.py 
 - cible : ids des phonèmes des mots entièrement dans le clip, espace (69) entre deux mots.
   Un mot coupé par un bord est retiré de la cible (il est entier dans un clip voisin)
 - aucun mot ne touche le clip : cible [72] (instrumental). Que des mots coupés : clip jeté
-- écrit clips/<preset>/<id>_<k>.npz (spectro float16, ids, t0) et clips/<preset>/index.csv
+- écrit clips/<preset>/<id>_<k>.npz (spectro float16, ids, text, t0) et clips/<preset>/index.csv.
+  text = les mots de la cible séparés par des espaces ("" si instrumental), pour le debug et le DTW
 - relancer reprend où il s'est arrêté (les clips déjà écrits sont sautés)
 """
 import sys
@@ -25,12 +26,12 @@ from preprocessing.lyrics_preprocessing import LANG_TRANSLATION
 
 
 def clip_target(words, t0, t1):
-    """Cible CTC du clip [t0, t1] : liste d'ids, [INSTRU_ID] si aucun mot ne touche le
-    clip, None si ses seuls mots sont coupés par les bords (on y chante, cible vide)."""
+    """Cible CTC du clip [t0, t1] : (liste d'ids, texte des mots), ([INSTRU_ID], "") si aucun
+    mot ne touche le clip, None si ses seuls mots sont coupés par les bords (on y chante, cible vide)."""
     inside = [w for w in words if w["start"] >= t0 and w["end"] <= t1]
     touching = [w for w in words if w["end"] > t0 and w["start"] < t1]
     if not touching:
-        return [INSTRU_ID]
+        return [INSTRU_ID], ""
     if not inside:
         return None
 
@@ -40,7 +41,7 @@ def clip_target(words, t0, t1):
             ids.append(SPACE_ID)
         for phone in word["phones"]:
             ids.append(PHONE2ID.get(phone, UNK_ID))
-    return ids
+    return ids, " ".join(word["text"] for word in inside)
 
 
 def ctc_ok(ids, n_frames):
@@ -83,10 +84,11 @@ def make_clips(model_params):
 
         for k, start in enumerate(starts):
             clip, t0 = get_clip(S, start, model_params)
-            ids = clip_target(words, t0, t0 + SEGMENT_LENGTH)
-            if ids is None:
+            target = clip_target(words, t0, t0 + SEGMENT_LENGTH)
+            if target is None:
                 counts["jetés (mots coupés)"] += 1
                 continue
+            ids, text = target
             if not ctc_ok(ids, clip.shape[1]):
                 counts["jetés (CTC)"] += 1
                 continue
@@ -97,7 +99,7 @@ def make_clips(model_params):
                 # écrit dans un .tmp puis renomme : un arrêt en plein milieu ne laisse pas de clip corrompu
                 tmp_path = clip_path.with_suffix(".tmp")
                 with open(tmp_path, "wb") as f:
-                    np.savez(f, spectro=clip.astype(np.float16), ids=np.array(ids, dtype=np.int16), t0=t0)
+                    np.savez(f, spectro=clip.astype(np.float16), ids=np.array(ids, dtype=np.int16), text=text, t0=t0)
                 tmp_path.rename(clip_path)
 
             instrumental = ids == [INSTRU_ID]
