@@ -3,11 +3,11 @@ Entraîne le CRNN causal avec la CTC : python src/train.py [--preset brazier] [-
 - lit clips/<preset>/train.csv, valid.csv et stats.npz (écrits par src/preprocessing/split.py)
 - le DataLoader ne fait que np.load + torch.from_numpy (consigne du prof), la standardisation
   est dans le modèle (buffers mean/std, sauvés avec le checkpoint)
-- une loss de valid par époque. checkpoints/<preset>/last.pt à chaque époque, best.pt quand
+- une loss de valid par époque. checkpoints/<run>/last.pt à chaque époque, best.pt quand
   la loss de valid baisse. --resume repart de last.pt
 - early stopping : arrêt après --patience époques sans nouvelle meilleure valid (défaut 10,
   soit ~30 passages sur l'audio car les clips se chevauchent). Le compteur survit à --resume
-- checkpoints/<preset>/history.csv : une ligne par époque (epoch, train_loss, valid_loss, lr,
+- checkpoints/<run>/history.csv : une ligne par époque (epoch, train_loss, valid_loss, lr,
   seconds) pour tracer les courbes : pd.read_csv(...).plot(x="epoch"). Repart de zéro sans
   --resume, continue avec
 - --overfit 10 : les 10 premiers clips du train servent de train et de valid, la loss doit
@@ -54,9 +54,9 @@ def run_epoch(model, loader, ctc, device, optimizer=None):
     """Une passe sur loader, avec mise à jour des poids si optimizer est donné. Renvoie la loss moyenne."""
     training = optimizer is not None
     model.train(training)
-    total, n = 0.0, 0
+    total, n, t = 0.0, 0, time.time()
     with torch.set_grad_enabled(training):
-        for spectro, targets, target_lengths in loader:
+        for i, (spectro, targets, target_lengths) in enumerate(loader, 1):
             log_probs = model(spectro.to(device)).log_softmax(-1).transpose(0, 1)  # [T, B, C]
             input_lengths = torch.full((spectro.shape[0],), log_probs.shape[0], dtype=torch.long)
             loss = ctc(log_probs, targets.to(device), input_lengths, target_lengths)
@@ -67,6 +67,8 @@ def run_epoch(model, loader, ctc, device, optimizer=None):
                 optimizer.step()
             total += loss.item() * len(target_lengths)
             n += len(target_lengths)
+            if training and i % 500 == 0:  # une époque complète dure longtemps : de quoi estimer sa durée
+                print(f"  batch {i}/{len(loader)}  loss {total / n:.3f}  {time.time() - t:.0f} s", flush=True)
     return total / n
 
 
@@ -79,12 +81,13 @@ def main():
     ap.add_argument("--hidden", type=int, default=1024, help="taille du LSTM")
     ap.add_argument("--workers", type=int, default=4, help="processus du DataLoader")
     ap.add_argument("--overfit", type=int, metavar="N", help="sur-apprendre N clips (test de la boucle)")
-    ap.add_argument("--resume", action="store_true", help="reprendre de checkpoints/<preset>/last.pt")
+    ap.add_argument("--resume", action="store_true", help="reprendre de checkpoints/<run>/last.pt")
+    ap.add_argument("--run", help="sous-dossier de checkpoints/ (défaut : le preset), un par entraînement")
     ap.add_argument("--patience", type=int, default=10, help="arrêt après N époques sans meilleure valid")
     args = ap.parse_args()
 
     clip_dir = CLIPS_DIR / args.preset
-    ckpt_dir = DATA_DIR / "checkpoints" / args.preset
+    ckpt_dir = DATA_DIR / "checkpoints" / (args.run or args.preset)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
