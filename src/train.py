@@ -5,8 +5,8 @@ Entraîne le CRNN causal avec la CTC : python src/train.py [--preset brazier] [-
   est dans le modèle (buffers mean/std, sauvés avec le checkpoint)
 - une loss de valid par époque. checkpoints/<preset>/last.pt à chaque époque, best.pt quand
   la loss de valid baisse. --resume repart de last.pt
-- early stopping : arrêt après --patience époques sans nouvelle meilleure valid (défaut 5,
-  soit ~15 passages sur l'audio car les clips se chevauchent). Le compteur survit à --resume
+- early stopping : arrêt après --patience époques sans nouvelle meilleure valid (défaut 10,
+  soit ~30 passages sur l'audio car les clips se chevauchent). Le compteur survit à --resume
 - checkpoints/<preset>/history.csv : une ligne par époque (epoch, train_loss, valid_loss, lr,
   seconds) pour tracer les courbes : pd.read_csv(...).plot(x="epoch"). Repart de zéro sans
   --resume, continue avec
@@ -80,7 +80,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4, help="processus du DataLoader")
     ap.add_argument("--overfit", type=int, metavar="N", help="sur-apprendre N clips (test de la boucle)")
     ap.add_argument("--resume", action="store_true", help="reprendre de checkpoints/<preset>/last.pt")
-    ap.add_argument("--patience", type=int, default=5, help="arrêt après N époques sans meilleure valid")
+    ap.add_argument("--patience", type=int, default=10, help="arrêt après N époques sans meilleure valid")
     args = ap.parse_args()
 
     clip_dir = CLIPS_DIR / args.preset
