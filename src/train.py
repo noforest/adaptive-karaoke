@@ -58,8 +58,8 @@ def run_epoch(model, loader, ctc, device, optimizer=None):
     with torch.set_grad_enabled(training):
         for i, (spectro, targets, target_lengths) in enumerate(loader, 1):
             log_probs = model(spectro.to(device)).log_softmax(-1).transpose(0, 1)  # [T, B, C]
-            input_lengths = torch.full((spectro.shape[0],), log_probs.shape[0], dtype=torch.long)
-            loss = ctc(log_probs, targets.to(device), input_lengths, target_lengths)
+            input_lengths = torch.full((spectro.shape[0],), log_probs.shape[0], dtype=torch.long, device=device)
+            loss = (ctc(log_probs, targets.to(device), input_lengths, target_lengths) / input_lengths.float()).mean()
             if training:
                 optimizer.zero_grad()
                 loss.backward()
@@ -106,7 +106,7 @@ def main():
     model.std.copy_(torch.from_numpy(stats["std"])[:, None])
     model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
-    ctc = nn.CTCLoss(blank=BLANK_ID, zero_infinity=True)
+    ctc = nn.CTCLoss(blank=BLANK_ID, reduction="none", zero_infinity=True)
 
     start, best, best_epoch = 0, float("inf"), -1
     if args.resume:
