@@ -5,6 +5,9 @@ Entraîne le CRNN causal avec la CTC : python src/train.py [--preset brazier] [-
   est dans le modèle (buffers mean/std, sauvés avec le checkpoint)
 - une loss de valid par époque. checkpoints/<preset>/last.pt à chaque époque, best.pt quand
   la loss de valid baisse. --resume repart de last.pt
+- checkpoints/<preset>/history.csv : une ligne par époque (epoch, train_loss, valid_loss, lr,
+  seconds) pour tracer les courbes : pd.read_csv(...).plot(x="epoch"). Repart de zéro sans
+  --resume, continue avec
 - --overfit 10 : les 10 premiers clips du train servent de train et de valid, la loss doit
   tendre vers 0. À faire avant de lancer sur tout DALI
 """
@@ -105,6 +108,9 @@ def main():
         model.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
         start, best = ckpt["epoch"] + 1, ckpt["best"]
+    history = ckpt_dir / "history.csv"
+    if not args.resume or not history.exists():
+        history.write_text("epoch,train_loss,valid_loss,lr,seconds\n")
     print(f"{len(train_set)} clips train, {len(valid_set)} valid, {device}, -> {ckpt_dir}")
 
     for epoch in range(start, args.epochs):
@@ -117,8 +123,11 @@ def main():
         if valid_loss < best:
             best = valid_loss
             torch.save(ckpt, ckpt_dir / "best.pt")
+        seconds = time.time() - t
+        with open(history, "a") as f:
+            f.write(f"{epoch},{train_loss:.5f},{valid_loss:.5f},{optimizer.param_groups[0]['lr']},{seconds:.1f}\n")
         print(f"époque {epoch:3}  train {train_loss:.3f}  valid {valid_loss:.3f}  "
-              f"{'*' if valid_loss == best else ' '}  {time.time() - t:.0f} s", flush=True)
+              f"{'*' if valid_loss == best else ' '}  {seconds:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
