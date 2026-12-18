@@ -5,6 +5,8 @@ Entraîne le CRNN causal avec la CTC : python src/train.py [--preset brazier] [-
   est dans le modèle (buffers mean/std, sauvés avec le checkpoint)
 - une loss de valid par époque. checkpoints/<preset>/last.pt à chaque époque, best.pt quand
   la loss de valid baisse. --resume repart de last.pt
+- early stopping : arrêt après --patience époques sans nouvelle meilleure valid (défaut 5,
+  soit ~15 passages sur l'audio car les clips se chevauchent). Le compteur survit à --resume
 - checkpoints/<preset>/history.csv : une ligne par époque (epoch, train_loss, valid_loss, lr,
   seconds) pour tracer les courbes : pd.read_csv(...).plot(x="epoch"). Repart de zéro sans
   --resume, continue avec
@@ -78,6 +80,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4, help="processus du DataLoader")
     ap.add_argument("--overfit", type=int, metavar="N", help="sur-apprendre N clips (test de la boucle)")
     ap.add_argument("--resume", action="store_true", help="reprendre de checkpoints/<preset>/last.pt")
+    ap.add_argument("--patience", type=int, default=5, help="arrêt après N époques sans meilleure valid")
     args = ap.parse_args()
 
     clip_dir = CLIPS_DIR / args.preset
@@ -102,12 +105,13 @@ def main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
     ctc = nn.CTCLoss(blank=BLANK_ID, zero_infinity=True)
 
-    start, best = 0, float("inf")
+    start, best, best_epoch = 0, float("inf"), -1
     if args.resume:
         ckpt = torch.load(ckpt_dir / "last.pt", map_location=device)
         model.load_state_dict(ckpt["model"])
         optimizer.load_state_dict(ckpt["optimizer"])
         start, best = ckpt["epoch"] + 1, ckpt["best"]
+        best_epoch = ckpt.get("best_epoch", ckpt["epoch"])  # .get : checkpoints d'avant l'early stopping
     history = ckpt_dir / "history.csv"
     if not args.resume or not history.exists():
         history.write_text("epoch,train_loss,valid_loss,lr,seconds\n")
@@ -117,17 +121,22 @@ def main():
         t = time.time()
         train_loss = run_epoch(model, train_loader, ctc, device, optimizer)
         valid_loss = run_epoch(model, valid_loader, ctc, device)
+        improved = valid_loss < best
+        if improved:
+            best, best_epoch = valid_loss, epoch
         ckpt = {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                "epoch": epoch, "best": min(best, valid_loss), "args": vars(args)}
+                "epoch": epoch, "best": best, "best_epoch": best_epoch, "args": vars(args)}
         torch.save(ckpt, ckpt_dir / "last.pt")
-        if valid_loss < best:
-            best = valid_loss
+        if improved:
             torch.save(ckpt, ckpt_dir / "best.pt")
         seconds = time.time() - t
         with open(history, "a") as f:
             f.write(f"{epoch},{train_loss:.5f},{valid_loss:.5f},{optimizer.param_groups[0]['lr']},{seconds:.1f}\n")
         print(f"époque {epoch:3}  train {train_loss:.3f}  valid {valid_loss:.3f}  "
-              f"{'*' if valid_loss == best else ' '}  {seconds:.0f} s", flush=True)
+              f"{'*' if improved else ' '}  {seconds:.0f} s", flush=True)
+        if epoch - best_epoch >= args.patience:
+            print(f"early stopping : pas de meilleure valid depuis l'époque {best_epoch} ({best:.3f})")
+            break
 
 
 if __name__ == "__main__":
